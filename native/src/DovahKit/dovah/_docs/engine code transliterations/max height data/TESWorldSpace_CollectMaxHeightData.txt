@@ -1,0 +1,110 @@
+
+
+// Set by a "Reuse Data?" message box after you pick a worldspace and confirm
+static bool bWorldMaxHeightGeneration_ReuseData = false;
+
+static std::atomic<uint32_t> s_01B5EED8;
+
+void TESWorldSpace::CollectMaxHeightData() { // CK32:723E60
+   delete this->max_height_data; // CK32: offset 1DC in TESWorldSpace
+   this->max_height_data = nullptr;
+   
+   int16_t esp30 = 0;
+   int16_t esp32 = 0;
+   int16_t esp34 = 0;
+   int16_t esp36 = 0;
+   this->GetGridBounds(esp30, esp32, esp34, esp36); // all passed by reference i.e. int16_t&
+   
+   uint32_t esp24 = ((esp34 - esp30) + 1); // x-span // also in bx
+   uint32_t esp28 = ((esp36 - esp32) + 1); // y-span
+   uint32_t bytecount = (((esp34 - esp30) + 1) * ((esp36 - esp32) + 1)) * 4 + 8; // esi
+   this->max_height_data = malloc(bytecount);
+   memcpy_s(this->max_height_data, bytecount, &esp30, 8); // set first 8 bytes to esp30 through esp36
+   
+   ptrTES->SetCurrentWorld(this, true);
+   
+   ++s_01B5EED8;
+   if (s_01B5EED8 < 0)
+      s_01B5EED8 = 0;
+   
+   bool esp12 = 0;
+   bool esp13 = 0;
+   auto esp1C = VersionControl_CreateFUDFile(this->sub54EF20(), &esp12);
+   auto esp20 = VersionControl_CreateFVDFile(this->sub54EF20(), &esp13);
+   
+   if (!this->Unk_4B(esp1C, esp20)) {
+      error_printf(
+         0xD,
+         "Failed to checkout worldspace '%s'. LowRes MaxHeightData will not be saved.",
+         this->GetEditorID()
+      );
+   }
+   if (0 < esp24) {
+      auto ebx   = 0;
+      auto esp18 = esp24;
+      do {
+         if (0 >= esp14)
+            continue;
+         do {
+            TESObjectCELL* esi = this->GetCellByGridCoordinates(((esp30 + ebx) << 16) | (esp32));
+            if (!esi)
+               continue;
+            if (bWorldMaxHeightGeneration_ReuseData) {
+               if (esi->HasMaxHeightData())
+                  continue;
+            }
+            if (esi->Unk_4B(esp1C, esp20))
+               continue;
+            error_printf(
+               0xD,
+               "Failed to check out cell '%s' (%i, %i). MaxHeightData will not be saved.",
+               esi->GetEditorID(),
+               esi->GetGridX(),
+               esi->GetGridY()
+            );
+         } while (++ebp < esp14);
+      } while (++ebx, --esp18);
+   }
+   if (esp12 && esp1C)
+      delete esp1C;
+   if (esp13 && esp20)
+      delete esp20;
+   
+   if (0 < esp24) {
+      auto ebx = 0;
+      do {
+         if (0 < esp14) {
+            do {
+               uint32_t esp18 = 0;
+               TESObjectCELL* esi = this->GetCellByGridCoordinates(((esp30 + ebx) << 16) | (esp32));
+               if (esi) {
+                  bool skip = false;
+                  if (bWorldMaxHeightGeneration_ReuseData && esi->HasMaxHeightData()) {
+                     skip = esi->ReuseMaxHeightData(256, /*uint32_t&*/esp18);
+                  }
+                  if (!skip) {
+                     std::pair<float, float> esp3C;
+                     esi->GetMinWorldCoordinates(esp3C.first, esp3C.second); // passed by reference
+                     esp3C.first  += 2048;
+                     esp3C.second += 2048;
+                     if (ptrTES->unk68 != nullptr) { // cell
+                        ptrTES->sub524280(/*std::pair&*/esp3C);
+                     }
+                     ptrTES->SetCurrentWorldAndCell(/*const std::pair&*/esp3C, true);
+                     *(0x01B5CF24)->sub9C3490(5);
+                     esi->CollectMaxHeightData(256, /*uint32_t&*/esp18);
+                  }
+               }
+               this->max_height_data[ebp + esp1C] = esp18;
+            } while (++ebp < esp14);
+         }
+         ptrTES->sub51F430(0, 0);
+         ptrTES->sub5232C0();
+         ptrTES->SetCurrentWorld(this, true);
+      } while ((esp1C += esp14), ++ebx, --esp20);
+   }
+   
+   --s_01B5EED8;
+   if (s_01B5EED8 < 0)
+      s_01B5EED8 = 0;
+}

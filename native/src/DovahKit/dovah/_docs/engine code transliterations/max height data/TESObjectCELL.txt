@@ -1,0 +1,331 @@
+#include "./TESObjectCELL.h"
+#include <array>
+
+namespace RE {
+   #if CREATION_KIT
+      bool TESObjectCELL:CollectMaxHeightData(uint32_t z_granule, uint32_t& Arg2) { // CK32: 6E09F0
+         if (this->unk3A != 7 || !this->unkCC || this->IsInterior()) [[unlikely]] {
+            // jumped to 6E118B
+            uint32_t gx = 0;
+            uint32_t gy = 0;
+            if (!this->IsInterior() && this->exterior_data) {
+               gx = this->exterior_data->grid_x;
+               gy = this->exterior_data->grid_y;
+            }
+            sub457010(
+               "Calling CollectMaxHeightData on cell (%i, %i) before cell has complete data.",
+               gx,
+               gy
+            );
+            return false;
+         }
+         delete this->exterior_data->max_height_data;
+         this->exterior_data->max_height_data = nullptr;
+         this->GetOrCreateLandscape()->sub6C7760(&espA8);
+         auto esp48 = espA8;
+         
+         auto* esi = new bhkBoxShape({ 0.25F, 64.0F, 128.0F });
+         StructC34640 espD0;
+         espD0.unk00 = 4;
+         if (esi) {
+            espD0.unk04 = esi->unk08;
+         } else {
+            espD0.unk04 = 0;
+         }
+         Struct6D5AD0 espF0;
+         
+         // smart pointer; inc-ref is inlined
+         hkRefPtr<bhkSimpleShapePhantom> esp44 = new bhkSimpleShapePhantom(/*StructC34640&*/espD0);
+         esp44->Unk_27(this->sub6D8E80());
+         
+         ScrapHeap esp50;
+         esp50.Alloc(4096, 8);
+         
+         float* max_heights = esp50.data(); // esp54
+         float  overall_min_height =  FLT_MAX; // esp30
+         float  overall_max_height = -FLT_MAX; // esp24
+         
+         float esp34 = this->sub6DC260();
+         
+         std::array<uint32_t, 4> esp58 = { 0x80000000, 0x80000000, 0x80000000, 0x80000000 }; // 58,5C,60,64
+         float    esp68 = 64.0F;
+         uint32_t offset_x_v  = 0; // esp40 // always within the range [0, 32)
+         uint32_t offset_x_wu = 0; // esp28
+         // offset_x_wu == offset_x_v * 128
+         do {
+            // at 6E0B9E
+            float    pos_wu_x = (this->GetGridX() << 0xC) + esp68 + offset_x_wu; // esp3C // grid coordinate to world coordinate
+            // uint32_t esp1C = offset_x_v / 16; // >> 4
+            float*   current_max_height = &max_heights[offset_x_v * 32]; // esp38 // compiled as &max_heights[offset_x_wu / sizeof(float)]
+            uint32_t offset_y_v  = 0; // esp2C // always within the range [0, 32)
+            int32_t  offset_y_wu = 0; // ebx
+            do {
+               // at 6E0BF0
+               float pos_wu_y = (this->GetGridY() << 0xC) + esp68 + offset_y_wu; // esp14 // grid coordinate to world coordinate
+               // auto esi = offset_y_v / 16; // >> 4
+               
+               auto esp90 = {
+                  .unk00 = METERS_PER_WORLD_UNIT * pos_wu_x,
+                  .unk04 = METERS_PER_WORLD_UNIT * pos_wu_y,
+                  .unk08 = METERS_PER_WORLD_UNIT * 100000,
+                  .unk0C = 0,
+               };
+               auto espB0 = {
+                  .unk00 = { // B0, B4, B8
+                     .unk00 = pos_wu_x * pos_wu_y,
+                     .unk04 = METERS_PER_WORLD_UNIT * pos_wu_y,
+                     .unk08 = METERS_PER_WORLD_UNIT * esp48,
+                  },
+                  .unk0C = { // BC, C0, C4
+                     .unk00 = 0,
+                     .unk04 = 0.00000011920929F, // 0x34000000
+                     .unk08 = 0.00000011920929F, // 0x34000000
+                  },
+               };
+               
+               // initial storage for raycast results:
+               std::array<?, 8> esp150; // sizeof(item) == 0x30
+               
+               // raycast result collector:
+               hkpAllCdPointTempCollector esp130 = {
+                  .earlyOutDistance = std::bit_cast<float>((uint32_t)0x7F7FFFEE), // 04 // == just below FLT_MAX?
+                  // 08
+                  // 0C
+                  .data               = esp150.data(),              // 10 // esp140 == &esp150
+                  .size               = 0,                          // 14
+                  .flags_and_capacity = 0x80000000 | esp150.size(), // 18 // (v & 0x3FFFFFFF) == capacity
+               };
+               
+               esp44->subC22BB0(&esp90, &espB0, &esp130, 0);
+               // at 6E0CFE
+               if (esp130.size > 0) {
+                  esp130.subC23860(); // sort elements? or reduce them down to the best match?
+                  /*
+                     auto sub51C4F0 = [](NiPoint3& dst, auto& src) {
+                        dst.x = src.unk00.x * METERS_TO_WORLD_UNITS;
+                        dst.y = src.unk00.y * METERS_TO_WORLD_UNITS;
+                        dst.z = src.unk00.z * METERS_TO_WORLD_UNITS;
+                     };
+                  */
+                  NiPoint3 esp84;
+                  sub51C4F0(esp84, esp130.data[0]);
+                  float esp4C = std::min(esp34, esp84.z);
+                  float esp14 = subE82F80(esp4C / 128.0F); // MSVC 2015 stdlib call. takes a `double` argument.
+                  esp14 *= 128.0F;
+                  *current_max_height = esp14;
+                  if (overall_min_height > esp14) {
+                     overall_min_height = esp14;
+                  }
+                  if (overall_max_height < esp14) {
+                     overall_max_height = esp14;
+                  }
+                  // at 6E0DCE
+                  int32_t& esi = esp58[((offset_x_v / 2) + (offset_y_v / 4))]; // ESP + 58 + ((esp1C * 2 + esi) * 4)
+                  if (/*int32_t*/esi < esp8C) {
+                     esi = (int32_t)esp4C;
+                  }
+               } else {
+                  // at 6E0E01
+                  esp78 = pos_wu_x;
+                  esp7C = pos_wu_y;
+                  esp80 = 0;
+                  if (!ptrTES->sub51EC20(&esp78, &esp18)) {
+                     sub457010(
+                        "Invalid height data for point (%.0f, %.0f)",
+                        pos_wu_x,
+                        pos_wu_y
+                     );
+                  }
+                  if (esp48 > esp18) {
+                     sub457010(
+                        "Land height %.0f is less than min cast height of %.0f.",
+                        esp48,
+                        esp18
+                     );
+                     esp18 = esp48;
+                  }
+                  // at 6E0E91
+                  auto eax = (esp34 >= esp18) ? esp34 : esp18;
+                  *current_max_height = eax;
+               }
+               // at 6E0EAC
+               // esp130.~hkpAllCdPointTempCollector();
+               ++current_max_height; // increase ptr by sizeof(float)
+               ++offset_y_v;
+            } while ((offset_y_wu += 128) < 4096); // 32 iterations
+            ++offset_x_v;
+         } while ((offset_x_wu += 128) < 4096); // 32 iterations
+         // at 6E0F28
+         bool  bl            = true;
+         float maximum_delta = overall_max_height - overall_min_height; // esp1C
+         if (255.0F < (maximum_delta / 128.0F)) {
+            *(bool*)0x01B5EECF = true;
+            int32_t gx = 0;
+            int32_t gy = 0;
+            if (!this->IsInterior() && this->exterior_data) {
+               gx = this->exterior_data->grid_x;
+               gy = this->exterior_data->grid_y;
+            }
+            sub457010(
+               "Failed to calculate Max Height data for cell (%i, %i). Maximum delta of %.0f will not fit in byte storage at Z granule of %i.",
+               gx,
+               gy,
+               maximum_delta,
+               128
+            );
+            bl = false;
+         }
+         // at 6E0FA1
+         if (z_granule) {
+            int32_t  esi =   -(128 * 128);
+            uint32_t esp28   = 2;
+            int32_t* current = esp58.data(); // esp18
+            do {
+               uint32_t esp24 = 2;
+               do {
+                  if (*current < esi) {
+                     *(bool*)0x01B5EECF = true;
+                     sub457010(
+                        "Failed to calculate Max Height data for cell (%i, %i). Maximum low res value of %i is less than minimum low res max of %i.",
+                        this->GetGridX(),
+                        this->GetGridY(),
+                        *current,
+                        esi
+                     );
+                     // jumped to 6E1027
+                     bl = false;
+                     continue;
+                  } else {
+                     // at 6E0FF8
+                     int32_t eax = ((int32_t)(int16_t)(ecx - esi) / z_granule) + 1;
+                     if (eax > 0xFF) {
+                        *(bool*)0x01B5EECF = true;
+                        sub457010(
+                           "Failed to calculate Max Height data for cell (%i, %i). Maximum low res value of %i will not fit in byte storage at Z granule of %i.",
+                           this->GetGridX(),
+                           this->GetGridY(),
+                           *current,
+                           z_granule
+                        );
+                        bl = false;
+                        continue;
+                     }
+                     *current = eax;
+                  }
+               } while (++current, --esp24);
+            } while (--esp28);
+         }
+         // at 6E015A
+         if (bl) {
+            if (z_granule) {
+               uint32_t edx = (uint8_t)esp58[3];
+               edx <<= 8;
+               edx |= (uint8_t)esp58[1];
+               edx <<= 8;
+               edx |= (uint8_t)esp58[2];
+               edx <<= 8;
+               edx |= (uint8_t)esp58[0];
+               Arg2 = edx;
+            }
+            // at 6E0190
+            auto* edi = this->IsInterior() ? nullptr : this->exterior_data;
+            edi->max_height_data = malloc(0x404);
+            edi->max_height_data->unk00 = overall_min_height;
+            float*   edx = max_heights;
+            uint8_t* esi = &edi->max_height_data->unk04;
+            auto     edi = 0x20;
+            do {
+               uint8_t ecx = 0;
+               do {
+                  float a = *edx;
+                  ++edx; // i.e. ADD EDX, 4
+                  int32_t esp1C = (a - overall_min_height) / 128.0F;
+                  esi[ecx] = (uint8_t)esp1C;
+               } while (++ecx < 0x20);
+            } while ((esi += 0x20), --edi);
+         }
+         // at 6E1120
+         // esp50.~ScrapHeap();
+         // esp44.~hkRefPtr();
+         // possibly espD0 destructor
+         return bl;
+      }
+
+      // Used if you generate MHDT for a worldspace, choose to "Reuse Data," and a cell already has 
+      // its own MHDT.
+      bool TESObjectCELL::ReuseMaxHeightData(uint32_t z_granule, uint32_t& Arg2) { // CK32: 6D78A0
+         if (this->IsInterior() || !this->exterior_data->max_height_data)
+            return false;
+         auto     esp10 = this->exterior_data->max_height_data->unk00;
+         uint8_t* ecx   = &this->exterior_data->max_height_data->unk04;
+         // FLD esp10
+         
+         std::array<uint32_t, 4> esp18 = { 0x80000000, 0x80000000, 0x80000000, 0x80000000 }; // 18,1C,20,24
+         auto esp14 = 0;
+         auto esp10 = ecx;
+         do {
+            ebx /= 16;
+            auto esi = 0;
+            do {
+               uint32_t edx = (uint32_t)esp10[esi] << 7;
+               uint32_t eax = esi / 16;
+               float    a   = edx + esp10;
+               int32_t* ebp = esp18[(ebx*2 + eax)*4]; // esp18[(ebx*2 + eax)*4]
+               if (*ebp < a) {
+                  *ebp = a;
+               }
+            } while (++esi < 32);
+            esp10 += 32;
+         } while (++ebx < 32);
+         // at 6D798C
+         auto     esi   = -(128 * 128);
+         bool     bl    = true;
+         int32_t* eax   = &esp18; // esp1C now, since there were pushes
+         auto     esp14 = 2;
+         do {
+            auto esp18 = 2;
+            do {
+               auto ecx = *(uint32_t*)ebp;
+               if (ecx < esi) {
+                  *(bool*)0x01B5EECF = true;
+                  sub457010(
+                     "Failed to calculate Max Height data for cell (%i, %i). Maximum low res value of %i is less than minimum low res max of %i.",
+                     this->GetGridX(),
+                     this->GetGridY(),
+                     ecx,
+                     esi
+                  );
+               } else {
+                  // at 6D79D5
+                  int32_t eax = ((uint64_t)(ecx - esi) / z_granule) + 1;
+                  if (eax > 255) {
+                     *(bool*)0x01B5EECF = true;
+                     sub457010(
+                        "Failed to calclate Max Height data for cell (%i, %i). Maximum low res value of %i will not fit in byte storage at Z granule of %i.",
+                        this->GetGridX(),
+                        this->GetGridY(),
+                        ecx,
+                        z_granule
+                     );
+                     bl = false;
+                  } else {
+                     *ebp = eax;
+                  }
+               }
+            } while (++ebp, --esp18);
+         } while (--esp14);
+         // at 6D7A32
+         if (!bl)
+            return false;
+         uint32_t ecx = (uint8_t)esp18[3];
+         edx <<= 8;
+         edx |= (uint8_t)esp18[1];
+         edx <<= 8;
+         edx |= (uint8_t)esp18[2];
+         edx <<= 8;
+         edx |= (uint8_t)esp18[0];
+         Arg2 = edx;
+         return true;
+      }
+   #endif
+}

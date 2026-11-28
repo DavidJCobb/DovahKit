@@ -1,0 +1,70 @@
+// pseudocode
+
+TESObjectCELL::CollectMaxHeightData(uint32_t z_granule, out uint32_t world_info):
+   float max_heights[32][32];
+   float overall_min_height =  FLT_MAX;
+   float overall_max_height = -FLT_MAX;
+   
+   // a.k.a. low_res_extents[4]
+   int32_t low_res_extents[2][2] = { { 0x80000000, 0x80000000 }, { 0x80000000, 0x80000000 } }
+   
+   for all x in the range [0, 32):
+      for all y in the range [0, 32):
+         float x_wu   = (this.GetGridX() << 0xC) + 64 + (x * 128)
+         float y_wu   = (this.GetGridY() << 0xC) + 64 + (y * 128)
+         float height = raycast downward from (x_wu, y_wu, 100000)
+         max_heights[x][y] = height
+         if height < overall_min_height:
+            overall_min_height = height
+         if height > overall_max_height:
+            overall_max_height = height
+   bool  result    = true
+   float max_delta = overall_max_height - overall_min_height
+   if (max_delta / 128) > 255:
+      error(
+         "Failed to calculate Max Height data for cell (%i, %i). Maximum delta of %.0f will not fit in byte storage at Z granule of %i.",
+         this.GetGridX(),
+         this.GetGridY(),
+         max_delta,
+         128
+      )
+      result = false
+   if z_granule:
+      const int32_t minimum = -(128 * 128)
+      for all u in the range [0, 2):
+         for all v in the range [0, 2):
+            auto extent = low_res_extents[u][v]
+            if extent < minimum:
+               error(
+                  "Failed to calculate Max Height data for cell (%i, %i). Maximum low res value of %i is less than minimum low res max of %i.",
+                  this.GetGridX(),
+                  this.GetGridY(),
+                  extent,
+                  minimum
+               )
+               result = false
+            else:
+               auto serializable = ((extent - minimum) / z_granule) + 1
+               if serializabe > 0xFF:
+                  error(
+                     "Failed to calculate Max Height data for cell (%i, %i). Maximum low res value of %i will not fit in byte storage at Z granule of %i.",
+                     this.GetGridX(),
+                     this.GetGridY(),
+                     extent,
+                     z_granule
+                  )
+                  result = false
+               else:
+                  low_res_extents[u][v] = serializable
+   if result:
+      if z_granule:
+         world_info  = low_res_extents[3] << 24
+         world_info |= low_res_extents[1] << 16
+         world_info |= low_res_extents[2] <<  8
+         world_info |= low_res_extents[0]
+      this.exterior_data.max_height_data = malloc(0x404)
+      this.exterior_data.max_height_data.unk00 = overall_min_height
+      for all x in the range [0, 32):
+         for all y in the range [0, 32):
+            this.exterior_data.max_height_data.unk04[u][v] = (int32_t) ((max_heights[u][v] - overall_min_height) / 128)
+   return result
