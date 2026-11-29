@@ -48,8 +48,8 @@ namespace dovah {
          std::filesystem::path tes_filename; // name of the ES[LPM] file
          bsa_load_order&       file_source;
          std::unordered_map<language_name_t, language_content> content_by_language;
-         language_name_t       default_language;
-         localization_language default_language_enum = localization_language::unknown;
+         language_name_t       default_language = "english";
+         localization_language default_language_enum = localization_language::english;
          
       public:
          localized_string_store(bsa_load_order&, const std::filesystem::path& tes_filename);

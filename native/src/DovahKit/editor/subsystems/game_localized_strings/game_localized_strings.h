@@ -19,7 +19,6 @@ namespace dovahkit::subsystems::game_localized_strings {
 
       protected:
          character_encoding encoding = character_encoding::utf_8;
-         std::string language_name;
 
       public:
          constexpr character_encoding get_encoding() const noexcept { return this->encoding; }
