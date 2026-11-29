@@ -43,7 +43,7 @@ namespace ui::reference::fragments {
       }
    }
    void lock::save(loaded_form_type& form) {
-      if (this->controls.groupbox->isChecked()) {
+      if (!this->controls.groupbox->isChecked()) {
          form.extra_data.remove<extra_data_type>(form);
       } else {
          auto* extra = form.extra_data.get_or_create<extra_data_type>();
