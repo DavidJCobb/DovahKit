@@ -14,6 +14,7 @@
 #include "../../form_stubs/helpers/needs_to_be_saved.h"
 #include "../../forms/Form.h"
 #include "../../forms/ObjectReference.h"
+#include "../../utils/form_type_is_cell_child.h"
 #include "../common.h"
 extern "C" {
    #include "../../../zlib/zlib.h" // interproject ref
@@ -214,22 +215,15 @@ namespace dovah::tes_file_writing {
          //
          bool opened = false;
          for (auto& typeinfo : form_types) {
-            bool is_cell_child = false;
-            switch (typeinfo.form_type) {
-               case form_type::land:
-               case form_type::navmesh:
-                  is_cell_child = true;
-                  break;
-            }
-            if (!is_cell_child) {
-               is_cell_child = typeinfo.is_reference();
-               if (!is_cell_child)
-                  continue;
-            }
-            //
-            this->owner.for_each_active_file_override_of_type(typeinfo.form_type, [&opened, &record](const form_stub* stub) {
-               if (stub->test_record_flags(tes_file_record_header::flag::persistent))
-                  return false;
+            if (!form_type_is_cell_child(typeinfo.form_type))
+               continue;
+            const bool must_be_persistent = typeinfo.form_type != form_type::land && typeinfo.form_type != form_type::navmesh;
+
+            this->owner.for_each_active_file_override_of_type(typeinfo.form_type, [&opened, &record, must_be_persistent](const form_stub* stub) {
+               if (must_be_persistent) {
+                  if (stub->test_record_flags(tes_file_record_header::flag::persistent))
+                     return false;
+               }
                if (!opened) {
                   record.open_next_subrecord('ONAM');
                   opened = true;
