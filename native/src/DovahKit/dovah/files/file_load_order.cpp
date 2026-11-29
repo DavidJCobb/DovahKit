@@ -2148,7 +2148,8 @@ namespace dovah {
          }
       }
       //
-      assert(this->_abandon_form_id_reservation(formID) && "Wait, did we just create a form stub for a form ID that wasn't reserved? That shouldn't have happened!");
+      auto abandon_result = this->_abandon_form_id_reservation(formID);
+      assert(abandon_result && "Wait, did we just create a form stub for a form ID that wasn't reserved? That shouldn't have happened!");
       request.formID = 0;
       if (this->on_form_create)
          (this->on_form_create)(stub);
