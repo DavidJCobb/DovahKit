@@ -109,6 +109,29 @@ ActiveFileSaveDialog::ActiveFileSaveDialog(QWidget* parent) : QDialog(parent) {
 }
 
 namespace {
+   static dovah::tes_file_writing::worldspace_offset_data_policy _wrld_ofst_policy(const cobb::ini::setting& setting) {
+      using enum dovah::tes_file_writing::worldspace_offset_data_policy;
+      auto v = setting.get_current_value<unsigned int>();
+      switch (v) {
+         case 0:
+            return never;
+         case 1:
+            return threshold;
+         case 2:
+            return always;
+      }
+      v = setting.get_initial_value<unsigned int>();
+      switch (v) {
+         case 0:
+            return never;
+         case 1:
+            return threshold;
+         case 2:
+            return always;
+      }
+      return never;
+   }
+
    QString _stringify_error_code(dovah::exceptions::file_save_failed::error_code code) {
       using error_code = decltype(code);
       #define STRING(s) ActiveFileSaveDialog::tr(s, "write error");
@@ -551,6 +574,14 @@ void ActiveFileSaveDialog::commit() {
    config.record_compress_threshold = this->ui.compressionThreshold->value();
 
    config.large_refs = (dovah::tes_file_writing::large_ref_index_policy) this->ui.largeRefPolicy->currentData().toInt();
+
+   config.worldspace_offset_data.masters     = _wrld_ofst_policy(dovahkit::ini::main::saving::uWorldspaceOffsetModeForMasters);
+   config.worldspace_offset_data.non_masters = _wrld_ofst_policy(dovahkit::ini::main::saving::uWorldspaceOffsetModeForPlugins);
+   config.worldspace_offset_data.threshold   = dovahkit::ini::main::saving::uWorldspaceOffsetCellCountThreshold.get_current_value<unsigned int>();
+
+   //
+   // Done building config.
+   //
    
    if (!this->_enforce_cross_game_form_loss_is_deliberate(config.output_game))
       return;

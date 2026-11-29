@@ -45,6 +45,11 @@ namespace dovahkit::ini::main {
 
       MAKE_INI_SETTING(bApplyRefPersistenceAsNeeded, true);
       MAKE_INI_SETTING(bClearRefPersistenceWhenAble, false);
+
+      // 0 = never, 1 = with threshold, 2 = always
+      MAKE_INI_SETTING(uWorldspaceOffsetModeForMasters, (unsigned int)2);
+      MAKE_INI_SETTING(uWorldspaceOffsetModeForPlugins, (unsigned int)0);
+      MAKE_INI_SETTING_WITH_CONSTRAINTS(uWorldspaceOffsetCellCountThreshold, (unsigned int)5, (cobb::ini::value_constraint_info<unsigned int>{ .min = 1 }));
    }
    namespace skyrim {
       extern cobb::ini::category category_data;

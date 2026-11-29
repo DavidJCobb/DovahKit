@@ -1,4 +1,4 @@
-static thread_local bool     tls_is_in_HotLoadPlugin; // set by a TESDataHandler member function whose sole caller is the HotLoadPlugin console command; is (true) for the duration of that function
+static thread_local bool     tls_is_in_HotLoadPlugin; // TLS byte 2E9 // set by a TESDataHandler member function whose sole caller is the HotLoadPlugin console command; is (true) for the duration of that function
 static thread_local bool     tls2EB; // indicates that TESDataHandler::sub004401B0 is currently running?
 static thread_local uint8_t  tls2EC;
 static thread_local uint32_t tls334;
@@ -203,6 +203,7 @@ lAfterDeletedCheck:
                if (!id_source_file)
                   id_source_file = &Arg1;
                auto fixed_form_id = (ids[i] & 0x00FFFFFF) | (id_source_file->GetModIndex() << 0x18);
+               // Add the form ID to a heap-allocated singleton BSTHashMap<FormID, TESFile*>:
                sub00446900(fixed_form_id, Arg1);
             }
             delete ids;

@@ -228,6 +228,22 @@ OptionsWindow::OptionsWindow(QWidget* parent) : QDialog(parent) {
    #pragma region Loading and Saving
       this->_mappings.basic.emplace_back(&dovahkit::ini::main::saving::bApplyRefPersistenceAsNeeded, this->ui.iniPref_bApplyRefPersistenceAsNeeded);
       this->_mappings.basic.emplace_back(&dovahkit::ini::main::saving::bClearRefPersistenceWhenAble, this->ui.iniPref_bClearRefPersistenceWhenAble);
+      #pragma region Worldspace offset data
+      {
+         for (auto* combobox : std::array{
+            this->ui.iniPref_uWorldspaceOffsetModeForMasters,
+            this->ui.iniPref_uWorldspaceOffsetModeForPlugins,
+         }) {
+            combobox->clear();
+            combobox->addItem(tr("Never"), 0);
+            combobox->addItem(tr("If enough cells in active file"), 1);
+            combobox->addItem(tr("Always"), 2);
+         }
+         this->_mappings.basic.emplace_back(&dovahkit::ini::main::saving::uWorldspaceOffsetModeForMasters,     this->ui.iniPref_uWorldspaceOffsetModeForMasters);
+         this->_mappings.basic.emplace_back(&dovahkit::ini::main::saving::uWorldspaceOffsetModeForPlugins,     this->ui.iniPref_uWorldspaceOffsetModeForPlugins);
+         this->_mappings.basic.emplace_back(&dovahkit::ini::main::saving::uWorldspaceOffsetCellCountThreshold, this->ui.iniPref_uWorldspaceOffsetCellCountThreshold);
+      }
+      #pragma endregion
    #pragma endregion
    #pragma region Render Window
       this->_mappings.basic.emplace_back(&dovahkit::ini::main::worldinput::fKeySequenceExpireTime,     this->ui.iniPref_fKeySequenceExpireTime);
@@ -524,6 +540,16 @@ OptionsWindow::OptionsWindow(QWidget* parent) : QDialog(parent) {
                   }
                } else if (auto* casted = dynamic_cast<QDoubleSpinBox*>(widget)) {
                   casted->setValue(setting.get_current_value<double>());
+               } else if (auto* casted = dynamic_cast<QComboBox*>(widget)) {
+                  int i;
+                  if (std::holds_alternative<int>(after)) {
+                     i = casted->findData(std::get<int>(after));
+                  } else if (std::holds_alternative<unsigned int>(after)) {
+                     i = casted->findData(std::get<unsigned int>(after));
+                  }
+                  if (i >= 0) {
+                     casted->setCurrentIndex(i);
+                  }
                }
                return;
             }
@@ -582,6 +608,16 @@ void OptionsWindow::revertChanges() {
       } else if (auto* casted = dynamic_cast<QLineEdit*>(widget)) {
          auto v = setting.get_current_value<std::string>();
          casted->setText(QString::fromUtf8(QByteArrayView(v.data(), v.size())));
+      } else if (auto* casted = dynamic_cast<QComboBox*>(widget)) {
+         int i;
+         if (setting.is_of_type<int>()) {
+            i = casted->findData(setting.get_current_value<int>());
+         } else if (setting.is_of_type<unsigned int>()) {
+            i = casted->findData(setting.get_current_value<unsigned int>());
+         }
+         if (i >= 0) {
+            casted->setCurrentIndex(i);
+         }
       }
    }
    for (auto& item : this->_mappings.radio_bool) {
@@ -664,6 +700,13 @@ void OptionsWindow::save() {
          auto        bytes = casted->text().toUtf8();
          std::string value(bytes.data(), bytes.size());
          setting->set_current_value<std::string>(std::move(value));
+      } else if (auto* casted = dynamic_cast<QComboBox*>(widget)) {
+         auto value = casted->currentData().toInt();
+         if (setting->is_of_type<int>()) {
+            setting->set_current_value<int>(value);
+         } else if (setting->is_of_type<unsigned int>()) {
+            setting->set_current_value<unsigned int>(value);
+         }
       }
    }
    for (auto& item : this->_mappings.radio_bool) {

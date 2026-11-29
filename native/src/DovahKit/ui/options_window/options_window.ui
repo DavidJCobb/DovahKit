@@ -68,18 +68,11 @@
      <widget class="QWidget" name="pageTESData">
       <layout class="QGridLayout" name="gridLayout_7">
        <item row="1" column="0">
-        <widget class="QGroupBox" name="groupBox_5">
+        <widget class="QGroupBox" name="savingGroupbox">
          <property name="title">
           <string>When saving</string>
          </property>
          <layout class="QGridLayout" name="gridLayout_8">
-          <item row="0" column="0">
-           <widget class="QCheckBox" name="iniPref_bApplyRefPersistenceAsNeeded">
-            <property name="text">
-             <string>Apply persistence to all references that may need it</string>
-            </property>
-           </widget>
-          </item>
           <item row="1" column="0">
            <widget class="QCheckBox" name="iniPref_bClearRefPersistenceWhenAble">
             <property name="text">
@@ -87,11 +80,80 @@
             </property>
            </widget>
           </item>
+          <item row="0" column="0">
+           <widget class="QCheckBox" name="iniPref_bApplyRefPersistenceAsNeeded">
+            <property name="text">
+             <string>Apply persistence to all references that may need it</string>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="0">
+           <widget class="QGroupBox" name="worldspaceOFSTGroupbox">
+            <property name="whatsThis">
+             <string>&lt;p&gt;Worldspace offset data is stored in the WRLD/OFST subrecord and consists of the file offsets of a worldspace's cells, relative to the file offset of the WRLD record. This data can be used to help the game seek to a given CELL record more quickly.&lt;/p&gt;
+&lt;p&gt;The Creation Kit always generates this data for master files, and never generates it for non-master files. The vanilla game only uses it for master files.&lt;/p&gt;</string>
+            </property>
+            <property name="title">
+             <string>Worldspace offset data</string>
+            </property>
+            <layout class="QGridLayout" name="gridLayout_12">
+             <item row="2" column="0">
+              <widget class="QLabel" name="label_18">
+               <property name="text">
+                <string>Cell count threshold:</string>
+               </property>
+               <property name="buddy">
+                <cstring>iniPref_uWorldspaceOffsetCellCountThreshold</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="0">
+              <widget class="QLabel" name="label_16">
+               <property name="text">
+                <string>Master files:</string>
+               </property>
+               <property name="buddy">
+                <cstring>iniPref_uWorldspaceOffsetModeForMasters</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="0">
+              <widget class="QLabel" name="label_17">
+               <property name="text">
+                <string>Non-master files:</string>
+               </property>
+               <property name="buddy">
+                <cstring>iniPref_uWorldspaceOffsetModeForPlugins</cstring>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="1">
+              <widget class="QComboBox" name="iniPref_uWorldspaceOffsetModeForMasters"/>
+             </item>
+             <item row="1" column="1">
+              <widget class="QComboBox" name="iniPref_uWorldspaceOffsetModeForPlugins"/>
+             </item>
+             <item row="2" column="1">
+              <widget class="QSpinBox" name="iniPref_uWorldspaceOffsetCellCountThreshold">
+               <property name="alignment">
+                <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+               </property>
+               <property name="minimum">
+                <number>1</number>
+               </property>
+               <property name="maximum">
+                <number>999999999</number>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>
        <item row="0" column="0">
-        <widget class="QGroupBox" name="groupBox_6">
+        <widget class="QGroupBox" name="gamePathsGroupbox">
          <property name="title">
           <string>Skyrim game paths</string>
          </property>
@@ -107,7 +169,7 @@
            </widget>
           </item>
           <item row="1" column="0" colspan="3">
-           <widget class="QGroupBox" name="groupBox_7">
+           <widget class="QGroupBox" name="gamePathClassicGroupbox">
             <property name="title">
              <string>Skyrim Classic</string>
             </property>
@@ -147,7 +209,7 @@
            </widget>
           </item>
           <item row="2" column="0" colspan="3">
-           <widget class="QGroupBox" name="groupBox_8">
+           <widget class="QGroupBox" name="gamePathSpecialGroupbox">
             <property name="title">
              <string>Skyrim Special</string>
             </property>
@@ -219,7 +281,7 @@
         <number>0</number>
        </property>
        <item row="3" column="0">
-        <widget class="QGroupBox" name="groupBox_3">
+        <widget class="QGroupBox" name="renderEditGizmoGroupbox">
          <property name="title">
           <string>Edit gizmo</string>
          </property>
@@ -312,7 +374,7 @@
         </widget>
        </item>
        <item row="4" column="0">
-        <widget class="QGroupBox" name="groupBox_2">
+        <widget class="QGroupBox" name="renderLoadingGroupbox">
          <property name="title">
           <string>Loading</string>
          </property>
@@ -355,7 +417,7 @@
         </widget>
        </item>
        <item row="1" column="0">
-        <widget class="QGroupBox" name="groupBox_4">
+        <widget class="QGroupBox" name="renderControlsGroupbox">
          <property name="title">
           <string>Controls</string>
          </property>
@@ -600,7 +662,7 @@
         </spacer>
        </item>
        <item row="2" column="0">
-        <widget class="QGroupBox" name="groupBox">
+        <widget class="QGroupBox" name="renderCameraGroupbox">
          <property name="title">
           <string>Camera</string>
          </property>
@@ -901,6 +963,9 @@
   <tabstop>gamePathSpecialBrowse</tabstop>
   <tabstop>iniPref_bApplyRefPersistenceAsNeeded</tabstop>
   <tabstop>iniPref_bClearRefPersistenceWhenAble</tabstop>
+  <tabstop>iniPref_uWorldspaceOffsetModeForMasters</tabstop>
+  <tabstop>iniPref_uWorldspaceOffsetModeForPlugins</tabstop>
+  <tabstop>iniPref_uWorldspaceOffsetCellCountThreshold</tabstop>
   <tabstop>worldinputKBList</tabstop>
   <tabstop>worldinputKBNew</tabstop>
   <tabstop>worldinputKBEdit</tabstop>
