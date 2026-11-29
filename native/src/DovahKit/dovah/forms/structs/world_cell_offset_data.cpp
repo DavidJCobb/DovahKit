@@ -22,6 +22,22 @@ static bool _record_may_be_compressed(const dovah::tes_file_writing::record& rec
    return false;
 }
 
+static size_t _count_worldspace_cells_to_save(const dovah::form_stub& worldspace) {
+   size_t count = 0;
+   auto*  persistent_cell = dovah::form_stub_helpers::get_worldspace_persistent_cell(worldspace);
+   dovah::form_stub_helpers::for_each_child_form(worldspace, [persistent_cell, &count](dovah::form_stub& child) -> bool {
+      if (child.form_type != dovah::form_type::cell)
+         return false;
+      if (&child == persistent_cell)
+         return false;
+      if (!dovah::form_stub_helpers::needs_to_be_saved(child))
+         return false;
+      ++count;
+      return false;
+   });
+   return count;
+}
+
 static bool _worldspace_has_cells_to_save(const dovah::form_stub& worldspace) {
    bool  any_forms_need_saving = false;
    auto* persistent_cell = dovah::form_stub_helpers::get_worldspace_persistent_cell(worldspace);
@@ -59,8 +75,10 @@ namespace dovah::loaded_forms::structs {
       int32_t  min_gy = 0;
       uint32_t grid_w = 0;
       uint32_t grid_h = 0;
-
-      const bool saving_as_master = intfc.get_save_config().file_flags & tes_file_flag::master;
+      
+      const auto& config           = intfc.get_save_config();
+      const auto& offset_config    = config.worldspace_offset_data;
+      const bool  saving_as_master = config.file_flags & tes_file_flag::master;
 
       data->bounds = bounds;
       data->relative_offsets.clear();
@@ -76,11 +94,13 @@ namespace dovah::loaded_forms::structs {
             }
          }
 
+         const auto policy = saving_as_master ? offset_config.masters : offset_config.non_masters;
+
          if (
             // The OFST grid is not meaningful if there are no associated bounds.
             bounds_valid
-            // The game doesn't load the OFST grid's bounds if the file is not a master.
-         && saving_as_master
+            //
+         && policy != decltype(policy)::never
             // We have to write placeholders into the WRLD record, and then as we go and 
             // write the later CELL records, we have to jump back into the WRLD record to 
             // write the OFST entries. We can't do this if the WRLD record is compressed.
@@ -88,15 +108,25 @@ namespace dovah::loaded_forms::structs {
             // The CK has the same limitation, but since Bethesda only compresses specific 
             // record types, they never encounter it.
          && !_record_may_be_compressed(record, intfc)
-            // Only write OFST if the worldspace's (non-persistent) cells will actually 
-            // be written into this file:
-         && _worldspace_has_cells_to_save(*intfc.target_stub)
          ) {
-
-            data->relative_offsets.resize(grid_w * grid_h, 0);
-            //
-            // The `file_writer` will have to fill in entries as it writes out each cell.
-            //
+            bool save = false;
+            switch (policy) {
+               using enum tes_file_writing::worldspace_offset_data_policy;
+               case always:
+                  save = _worldspace_has_cells_to_save(*intfc.target_stub);
+                  break;
+               case threshold:
+                  save = _count_worldspace_cells_to_save(*intfc.target_stub) >= offset_config.threshold;
+                  break;
+               case never:
+                  break;
+            }
+            if (save) {
+               data->relative_offsets.resize(grid_w * grid_h, 0);
+               //
+               // The `file_writer` will have to fill in entries as it writes out each cell.
+               //
+            }
          }
       }
       if (data->relative_offsets.empty()) {

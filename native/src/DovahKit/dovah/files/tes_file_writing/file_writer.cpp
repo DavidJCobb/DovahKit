@@ -330,27 +330,28 @@ namespace dovah::tes_file_writing {
       //
       if (stub->form_type == dovah::form_type::cell && form_stub_helpers::is_worldspace_persistent_cell(*stub)) {
          this->_write_child_forms_for_worldspace_persistent_cell(stub);
+      } else if (stub->form_type == dovah::form_type::worldspace) {
+         {
+            if (auto* p = this->_worldspace_state.ofst_state)
+               delete p;
+            this->_worldspace_state.ofst_state = intfc.worldspace_cell_offset_state;
+            intfc.worldspace_cell_offset_state = nullptr;
+         }
+         if (stub->has_child_forms()) {
+            this->_write_child_forms_for_worldspace(stub);
+         }
+         {
+            auto& state = this->_worldspace_state;
+            state.record_offset = 0;
+            if (state.ofst_state) {
+               delete state.ofst_state;
+               state.ofst_state = nullptr;
+            }
+         }
       } else if (stub->has_child_forms()) {
          switch (stub->form_type) {
             case form_type::cell:
                this->_write_child_forms_for_cell(stub);
-               break;
-            case form_type::worldspace:
-               {
-                  if (auto* p = this->_worldspace_state.ofst_state)
-                     delete p;
-                  this->_worldspace_state.ofst_state = intfc.worldspace_cell_offset_state;
-                  intfc.worldspace_cell_offset_state = nullptr;
-               }
-               this->_write_child_forms_for_worldspace(stub);
-               {
-                  auto& state = this->_worldspace_state;
-                  state.record_offset = 0;
-                  if (state.ofst_state) {
-                     delete state.ofst_state;
-                     state.ofst_state = nullptr;
-                  }
-               }
                break;
             case form_type::topic:
                this->_write_child_forms_for_topic(stub);

@@ -16,6 +16,12 @@ namespace dovah::tes_file_writing {
       bethesda,  // mimic Skyrim.esm: compress NAVM, NPC_, any CELL that has TVDT, and any LAND in a compressed CELL, all regardless of the records' sizes
    };
 
+   enum class worldspace_offset_data_policy {
+      never,     // never save OFST
+      threshold, // save OFST if worldspace has more than a given number of active-file cells
+      always,    // always save OFST
+   };
+
    struct write_config {
       record_compression_policy record_compression = record_compression_policy::never;
       uint32_t file_flags     = 0;
@@ -39,6 +45,11 @@ namespace dovah::tes_file_writing {
          bool add_flag_when_needed      = false;
          bool remove_flag_when_unneeded = false;
       } persistent_refs;
+      struct {
+         worldspace_offset_data_policy masters     = worldspace_offset_data_policy::always; // matches CK behavior
+         worldspace_offset_data_policy non_masters = worldspace_offset_data_policy::never;  // matches CK behavior
+         size_t threshold = 5; // minimum number of active-file cells needed for "threshold" policy
+      } worldspace_offset_data;
 
       static write_config for_skyrim_classic();
       static write_config for_skyrim_special();
