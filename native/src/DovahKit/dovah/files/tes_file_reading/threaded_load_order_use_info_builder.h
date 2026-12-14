@@ -1,7 +1,9 @@
 #pragma once
 #include <exception>
 #include <thread>
-#include "basic_reader.h"
+#include <unordered_map>
+#include "./basic_reader.h"
+#include "../../bare_form_id_t.h"
 
 namespace dovah {
    class form_stub;
@@ -38,5 +40,6 @@ namespace dovah::tes_file_reading {
             std::exception_ptr captured;
             size_t thrown_at_file_offset = 0;
          } exception;
+         std::unordered_map<form_stub*, std::pair<bare_form_id_t, size_t>> dangling_uses;
    };
 }

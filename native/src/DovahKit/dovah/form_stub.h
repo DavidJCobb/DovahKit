@@ -36,6 +36,9 @@ namespace dovah {
       class file_loader;
       class record;
    }
+   namespace use_info {
+      struct outbound_build_context;
+   }
 
    class form_stub;
    class form_stub_addenda;
@@ -159,7 +162,7 @@ namespace dovah {
          
       public:
          #pragma region Passkeyed methods
-         void build_outbound_refs(form_stub_passkeys::build_use_info_during_load, tes_file_reading::basic_reader&) noexcept;
+         void build_outbound_refs(form_stub_passkeys::build_use_info_during_load, use_info::outbound_build_context&, tes_file_reading::basic_reader&) noexcept;
          void send_inbound_refs(form_stub_passkeys::build_use_info_during_load) noexcept; // use my outbound ref data to add inbound refs to the forms I refer to
          void receive_inbound_ref(form_stub_passkeys::build_use_info_during_load, form_stub* inbound, uint32_t refcount, use_info::entry_flag_underlying_type flags = 0) noexcept;
 

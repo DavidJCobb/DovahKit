@@ -1,6 +1,7 @@
 #include "threaded_load_order_use_info_builder.h"
 #include "file_loader.h"
 #include "../../form_stub.h"
+#include "../../use_info/outbound_build_context.h"
 #include "../../worker_thread_termination_handler.h"
 
 #include "../../exceptions/file_load_failed.h"
@@ -19,11 +20,14 @@ namespace dovah::tes_file_reading {
          uint32_t i = 0;
          std::thread::id threadID = std::this_thread::get_id();
       #endif
+
+      use_info::outbound_build_context context{ *this };
+
       auto& list = this->queue;
       this->progress.maximum = list.size();
       for (auto* stub : list) {
          try {
-            stub->build_outbound_refs({}, *this);
+            stub->build_outbound_refs({}, context, *this);
          } catch (const exceptions::file_load_failed& ex) {
             if (ex.details.file_load_error) {
                this->exception.thrown_at_file_offset = ex.details.file_load_error->file_offset;

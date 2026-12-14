@@ -8,6 +8,9 @@
 #include "./use_info/is_entry_flag_type.h"
 
 namespace dovah {
+   namespace use_info {
+      struct outbound_build_context;
+   }
    class form_stub;
    class form_stub_use_info_builder_form_specific_data;
 }
@@ -22,15 +25,14 @@ namespace dovah {
 
       protected:
          struct _pending_entry {
-            form_stub* target_stub = nullptr; // form stub
-            uint32_t   target_id   = 0;       // form ID
+            uint32_t target_id = 0;       // form ID
             use_info::entry_flag_underlying_type flags = 0;
             //
             _pending_entry() {}
             _pending_entry(uint32_t i, use_info::entry_flag_underlying_type f) : target_id(i), flags(f) {}
-            _pending_entry(form_stub* s, use_info::entry_flag_underlying_type f) : target_stub(s), flags(f) {}
          };
          
+         use_info::outbound_build_context& _context;
          form_stub& _stub;
          bool _is_active_file    = false;
          bool _is_base_record    = false;
@@ -48,7 +50,7 @@ namespace dovah {
          form_specific_data* _form_specific_data = nullptr;
          
       protected:
-         form_stub_use_info_builder(form_stub& s);
+         form_stub_use_info_builder(use_info::outbound_build_context&, form_stub&);
       public:
          ~form_stub_use_info_builder();
          

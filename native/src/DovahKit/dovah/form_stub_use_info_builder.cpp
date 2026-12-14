@@ -5,7 +5,7 @@
 #include "./use_info/entry_flags/base.h"
 
 namespace dovah {
-   form_stub_use_info_builder::form_stub_use_info_builder(form_stub& s) : _stub(s) {
+   form_stub_use_info_builder::form_stub_use_info_builder(use_info::outbound_build_context& context, form_stub& s) : _context(context), _stub(s) {
    }
    form_stub_use_info_builder::~form_stub_use_info_builder() {
       if (auto*& p = this->_form_specific_data) {
@@ -52,29 +52,23 @@ namespace dovah {
          size = preallocated_array_size;
       for (size_t i = 0; i < size; ++i) {
          auto& entry = this->_pending.fixed[i];
-         if (auto* to_stub = entry.target_stub)
-            this->_stub._add_one_way_outbound_reference({}, to_stub, entry.flags);
-         else
-            this->_stub._add_one_way_outbound_reference({}, entry.target_id, entry.flags);
+         this->_stub._add_one_way_outbound_reference({}, entry.target_id, entry.flags);
       }
       for (auto& entry : this->_pending.extra) {
-         if (auto* to_stub = entry.target_stub)
-            this->_stub._add_one_way_outbound_reference({}, to_stub, entry.flags);
-         else
-            this->_stub._add_one_way_outbound_reference({}, entry.target_id, entry.flags);
+         this->_stub._add_one_way_outbound_reference({}, entry.target_id, entry.flags);
       }
       this->clear_pending_use_info();
    }
    
    [[nodiscard]] form_stub_use_info_builder* form_stub_use_info_builder::spawn_subordinate() const noexcept {
-      auto sub = new form_stub_use_info_builder(this->_stub);
+      auto sub = new form_stub_use_info_builder(this->_context, this->_stub);
       sub->_is_final_file     = this->_is_final_file;
       sub->_last_record_flags = this->_last_record_flags;
       sub->is_partial_record  = this->is_partial_record;
       return sub;
    }
    [[nodiscard]] form_stub_use_info_builder form_stub_use_info_builder::spawn_subordinate_on_stack() const noexcept {
-      auto sub = form_stub_use_info_builder(this->_stub);
+      auto sub = form_stub_use_info_builder(this->_context, this->_stub);
       sub._is_final_file     = this->_is_final_file;
       sub._last_record_flags = this->_last_record_flags;
       sub.is_partial_record  = this->is_partial_record;

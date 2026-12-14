@@ -492,12 +492,12 @@ namespace dovah {
    #pragma endregion
 
    #pragma region form_stub use info functions
-   void form_stub::build_outbound_refs(form_stub_passkeys::build_use_info_during_load, tes_file_reading::basic_reader& reader) noexcept {
+   void form_stub::build_outbound_refs(form_stub_passkeys::build_use_info_during_load, use_info::outbound_build_context& context, tes_file_reading::basic_reader& reader) noexcept {
       file_data* arr;
       uint16_t   size;
       this->_get_source_file_list(arr, size);
       //
-      form_stub_use_info_builder use_interface(*this);
+      form_stub_use_info_builder use_interface(context, *this);
       bool can_be_parent = form_type_info::lookup(this->form_type).flags & form_type_info::flag::can_have_children;
       auto& lo = this->_get_load_order();
       //
