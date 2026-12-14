@@ -115,8 +115,7 @@ void ObjectReferenceReflectedObjectsModel::setSubject(dovah::form_stub* ref) {
    }
 
    std::unordered_map<dovah::form_stub*, RowType> results;
-   for (const auto& [_, use] : ref->inbound) {
-      auto* user = use.other;
+   for (const auto& [user, use] : ref->inbound) {
       assert(!!user);
       if (user == ref) // a ref shouldn't reflect itself, so don't even bother checking self-uses
          continue;

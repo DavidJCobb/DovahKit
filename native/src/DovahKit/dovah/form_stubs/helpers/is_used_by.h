@@ -10,13 +10,9 @@ namespace dovah::form_stub_helpers {
    #endif
    bool is_used_by(const form_stub& used, const form_stub& user) {
       if (used.inbound.size() < user.outbound.size()) {
-         for (const auto& [_, use] : used.inbound)
-            if (use.other == &user)
-               return true;
+         return used.inbound.contains(const_cast<form_stub*>(&user));
       } else {
-         for (const auto& [_, use] : user.outbound)
-            if (use.other == &used)
-               return true;
+         return user.outbound.contains(const_cast<form_stub*>(&used));
       }
       return false;
    }

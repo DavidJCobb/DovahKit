@@ -13,10 +13,8 @@ namespace dovah::form_stub_helpers {
       if (auto* addenda = cell.addenda)
          if (auto* land = addenda->canonical_landscape)
             return land;
-      for (auto& pair : cell.inbound) {
-         auto& entry = pair.second;
+      for (auto& [child, entry] : cell.inbound) {
          if (entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent)) {
-            auto* child = entry.other;
             if (!child)
                continue;
             if (child->form_type == dovah::form_type::land)

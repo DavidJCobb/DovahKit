@@ -552,15 +552,14 @@ namespace dovah {
       // If you were to call this function later on, you would end up with redundant inbound connections, 
       // as already-sent outbound connections would be sent again.
       //
-      for (auto it = this->outbound.begin(); it != this->outbound.end(); ++it) {
-         if (it->second.other)
-            it->second.other->receive_inbound_ref({}, this, it->second.refcount, it->second.flags);
+      for (auto& [used_form, entry] : this->outbound) {
+         if (used_form)
+            used_form->receive_inbound_ref({}, this, entry.refcount, entry.flags);
       }
    }
    void form_stub::receive_inbound_ref(form_stub_passkeys::build_use_info_during_load, form_stub* inbound, uint32_t refcount, use_info::entry_flag_underlying_type flags) noexcept {
       auto& list  = this->inbound;
-      auto& entry = list[inbound->formID];
-      entry.other     = inbound;
+      auto& entry = list[inbound];
       entry.refcount += refcount;
       entry.flags    |= flags;
    }
@@ -583,13 +582,9 @@ namespace dovah {
       if (!to_stub)
          return;
       auto& list  = this->outbound;
-      auto& entry = list[to_stub->formID];
-      if (!entry.other)
-         entry.other = to_stub;
+      auto& entry = list[to_stub];
       entry.refcount++;
-      //
-      if (flags)
-         entry.flags |= flags;
+      entry.flags |= flags;
    }
    void form_stub::_set_parent_form_one_way(form_stub_passkeys::build_use_info_during_load, form_stub* parent) {
       //
@@ -602,10 +597,9 @@ namespace dovah {
       //
       auto& list = this->outbound;
       for (auto it = list.begin(); it != list.end(); ++it) {
-         auto& pair  = *it;
-         auto& entry = pair.second;
+         auto& [used_form, entry] = *it;
          if (entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent)) {
-            if (entry.other == parent)
+            if (used_form == parent)
                return;
             entry.flags &= ~use_info::entry_flag_to_mask(use_info::entry_flags::base::parent);
             if (--entry.refcount == 0)
@@ -660,19 +654,17 @@ namespace dovah {
 
    #pragma region Form stub parenthood functions
    form_stub* form_stub::get_parent_form() const noexcept {
-      for (auto& pair : this->outbound) {
-         auto& entry = pair.second;
-         if (!entry.other)
+      for (auto& [used_form, entry] : this->outbound) {
+         if (!used_form)
             continue;
          if (!(entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent)))
             continue;
-         return entry.other;
+         return used_form;
       }
       return nullptr;
    }
    bool form_stub::has_child_forms() const noexcept {
-      for (auto& pair : this->inbound) {
-         auto& entry = pair.second;
+      for (auto& [user_form, entry] : this->inbound) {
          if (entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent))
             return true;
       }
@@ -681,10 +673,10 @@ namespace dovah {
    bool form_stub::is_parent_form_of(form_stub& child) const noexcept {
       auto& map = this->inbound;
       for (auto it = map.begin(); it != map.end(); ++it) {
-         auto& pair = *it;
-         if (pair.first != child.formID)
+         auto& [used_form, entry] = *it;
+         if (used_form != &child)
             continue;
-         if (pair.second.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent))
+         if (entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent))
             return true;
       }
       return false;
@@ -711,7 +703,7 @@ namespace dovah {
       this->orphan();
       if (!target)
          return;
-      this->replace_outbound_reference(0, target, use_info::entry_flag_to_mask(use_info::entry_flags::base::parent));
+      this->replace_outbound_reference(nullptr, target, use_info::entry_flag_to_mask(use_info::entry_flags::base::parent));
       if (target->form_type == form_type::topic && this->form_type == form_type::topic_info) {
          target->get_or_create_addenda().ordered_children._insert_child_after_load({}, *this, std::numeric_limits<size_t>::max());
       }
@@ -769,26 +761,27 @@ namespace dovah {
       // Note that this is not the same thing as wholly deleting a (use_info_entry), as each 
       // entry represents all connections from one form to another.
       //
-      auto& target_list = target->inbound;
-      for (auto it = target_list.begin(); it != target_list.end(); ++it) {
-         auto& pair  = *it;
-         auto& entry = pair.second;
-         if (pair.first == this->formID) {
+      {
+         auto& list = target->inbound;
+         auto  it  = list.find(this);
+         if (it == list.end()) {
+            assert(this->outbound.find(target) == this->outbound.end() && "Use info entries must be bidirectional by this point!");
+            return;
+         } else {
+            auto& entry = it->second;
             entry.flags &= ~flags;
             if (--entry.refcount == 0)
-               target_list.erase(it);
-            break;
+               list.erase(it);
          }
       }
-      auto& subject_list = this->outbound;
-      for (auto it = subject_list.begin(); it != subject_list.end(); ++it) {
-         auto& pair  = *it;
-         auto& entry = pair.second;
-         if (pair.first == target->formID) {
+      {
+         auto& list = this->outbound;
+         auto  it   = list.find(target);
+         if (it != list.end()) {
+            auto& entry = it->second;
             entry.flags &= ~flags;
             if (--entry.refcount == 0)
-               subject_list.erase(it);
-            break;
+               list.erase(it);
          }
       }
    }
@@ -799,24 +792,22 @@ namespace dovah {
       //
       auto& target_list = target->inbound;
       for (auto it = target_list.begin(); it != target_list.end(); ++it) {
-         auto& pair  = *it;
-         auto& entry = pair.second;
-         if (pair.first == this->formID) {
+         auto& [user_form, _] = *it;
+         if (user_form == this) {
             target_list.erase(it);
             break;
          }
       }
       auto& subject_list = this->outbound;
       for (auto it = subject_list.begin(); it != subject_list.end(); ++it) {
-         auto& pair  = *it;
-         auto& entry = pair.second;
-         if (pair.first == target->formID) {
+         auto& [used_form, _] = *it;
+         if (used_form == target) {
             subject_list.erase(it);
             break;
          }
       }
    }
-   void form_stub::replace_outbound_reference(bare_form_id_t old, form_stub* new_stub, use_info::entry_flag_underlying_type flags) {
+   void form_stub::replace_outbound_reference(form_stub* old_stub, form_stub* new_stub, use_info::entry_flag_underlying_type flags) {
       //
       // This function replaces an outbound reference from this form to some other form, while also 
       // making appropriate changes to that other form's inbound connections.
@@ -825,33 +816,17 @@ namespace dovah {
       // the other form. Code outside of the (file_load_order) load process should call this function 
       // rather than calling (add_outbound_reference); refer to its documentation for details.
       //
-      if (old != 0) {
-         form_stub* old_stub = nullptr;
-         for (auto& pair : this->outbound)
-            if (pair.first == old)
-               old_stub = pair.second.other;
-         //
-         if (old_stub)
-            this->revoke_outbound_reference(old_stub, flags);
-      }
+      if (old_stub)
+         this->revoke_outbound_reference(old_stub, flags);
       if (!new_stub)
          return;
-      //
       this->_add_one_way_outbound_reference({}, new_stub, flags);
       new_stub->receive_inbound_ref({}, this, 1, flags);
    }
-   void form_stub::replace_outbound_reference(bare_form_id_t old, bare_form_id_t change_to, use_info::entry_flag_underlying_type flags) {
-      auto& lo       = this->_get_load_order();
-      auto* new_stub = lo.get_form(change_to, false);
-      this->replace_outbound_reference(old, new_stub, flags);
-   }
 
    void form_stub::sever_all_outbound_references() {
-      for (auto& pair : this->outbound) {
-         auto& entry  = pair.second;
-         auto& target = *entry.other;
-         //
-         target.inbound.erase(this->formID);
+      for (auto& [used_stub, _] : this->outbound) {
+         used_stub->inbound.erase(this);
       }
       this->outbound.clear();
    }

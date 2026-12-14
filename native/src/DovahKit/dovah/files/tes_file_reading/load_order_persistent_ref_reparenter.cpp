@@ -35,11 +35,9 @@ namespace dovah::tes_file_reading {
       void load_order_persistent_ref_reparenter::world_cell_map::set_world(form_stub& world) {
          this->world = &world;
          auto* p_cell = world.addenda ? world.addenda->persistent_cell : nullptr;
-         for (auto& pair : world.inbound) {
-            auto& entry = pair.second;
+         for (auto& [cell, entry] : world.inbound) {
             if (!(entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent)))
                continue;
-            auto* cell = entry.other;
             if (!cell || cell->form_type != form_type::cell)
                continue;
             assert((cell->get_parent_form() == &world) && "How did a worldspace form a parent/child relationship with a cell that doesn't consider that world its parent?");
@@ -229,17 +227,15 @@ namespace dovah::tes_file_reading {
             // is the slowest approach of all (which makes sense; it would only be faster if 
             // the default code path was to retain, not remove, elements).
             //
-            for (auto& pair : src) {
-               auto& entry = pair.second;
+            for (auto& [child, entry] : src) {
                if (entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent)) {
-                  auto* child = entry.other;
                   if (child && form_type_is_reference(child->form_type)) {
                      this->refs.emplace_back(*child);
                      if (--entry.refcount == 0)
                         continue;
                   }
                }
-               dst[pair.first] = entry;
+               dst[child] = entry;
             }
             std::swap(src, dst);
          }
@@ -285,8 +281,7 @@ namespace dovah::tes_file_reading {
                auto& item = refs[i];
                if (item.cell)
                   continue;
-               auto& use_for_used = p_cell->inbound[item.refr->formID];
-               use_for_used.other  = item.refr;
+               auto& use_for_used = p_cell->inbound[item.refr];
                use_for_used.flags |= use_info::entry_flag_to_mask(use_info::entry_flags::base::parent);
                ++use_for_used.refcount;
             }

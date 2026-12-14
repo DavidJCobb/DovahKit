@@ -294,14 +294,12 @@ namespace dovah::tes_file_writing {
          write_info.stub   = stub;
          write_info.offset = this->get_stream_position(); // we haven't closed the record yet, so this is still at the start of where we're about to write the record
          std::vector<bare_form_id_t>* uses_to_sever = nullptr;
-         for (auto& pair : stub->outbound) {
-            auto  id    = pair.first;
-            auto& entry = pair.second;
-            if (!this->_can_serialize_form(entry.other)) {
+         for (auto& [used_form, _] : stub->outbound) {
+            if (!this->_can_serialize_form(used_form)) {
                if (!uses_to_sever) {
                   uses_to_sever = &this->fixup_data.uses_to_sever[stub];
                }
-               uses_to_sever->push_back(id);
+               uses_to_sever->push_back(used_form->formID);
             }
          }
          //

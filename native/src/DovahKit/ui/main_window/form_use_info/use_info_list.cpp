@@ -1,7 +1,8 @@
-#include "use_info_list.h"
+#include "./use_info_list.h"
 #include <QHeaderView>
 #include <QLineEdit>
 #include "helpers/qt/strings.h"
+#include "dovah/form_stub.h"
 #include "dovah/use_info/entry_flag_to_mask.h"
 #include "dovah/use_info/entry_flags/base.h"
 #include "dovah/use_info/entry_flags/reference.h"
@@ -38,31 +39,32 @@ namespace {
 }
 
 #pragma region FormUseInfoListModel
-FormUseInfoListModelItem::FormUseInfoListModelItem(const dovah::use_info::entry* source) {
-   bool is_reference = false;
-   if (source->other)
-      is_reference = dovah::form_type_is_reference(source->other->form_type) && source->flags & dovah::use_info::entry_flag_to_mask(dovah::use_info::entry_flags::reference::base_form);
+FormUseInfoListModelItem::FormUseInfoListModelItem(dovah::form_stub& user_form, const dovah::use_info::entry& source) {
+   bool is_reference = dovah::form_type_is_reference(user_form.form_type) && source.flags & dovah::use_info::entry_flag_to_mask(dovah::use_info::entry_flags::reference::base_form);
    //
-   this->flags       = source->flags;
-   this->countUsed   = source->refcount;
+   this->user_form = {
+      .form_id   = user_form.formID,
+      .form_type = user_form.form_type,
+      .stub      = &user_form,
+   };
+   this->flags       = source.flags;
+   this->countUsed   = source.refcount;
    this->countPlaced = 0;
    if (is_reference) {
       --this->countUsed;
       ++this->countPlaced;
    }
-   if (auto stub = source->other) {
-      this->otherStub = stub;
-      this->updateFromStub();
-   }
+   this->updateFromStub();
 }
 void FormUseInfoListModelItem::updateFromStub() {
-   bool is_reference = false;
-   if (this->otherStub)
-      is_reference = dovah::form_type_is_reference(this->otherStub->form_type) && this->flags & dovah::use_info::entry_flag_to_mask(dovah::use_info::entry_flags::reference::base_form);
-   auto stub = this->otherStub;
+   auto stub = this->user_form.stub;
+   this->user_form = {
+      .form_id   = stub->formID,
+      .form_type = stub->form_type,
+      .stub      = stub,
+   };
+   bool is_reference = dovah::form_type_is_reference(stub->form_type) && this->flags & dovah::use_info::entry_flag_to_mask(dovah::use_info::entry_flags::reference::base_form);
    //
-   this->otherID   = stub->formID;
-   this->otherType = stub->form_type;
    this->editorID  = stub->get_editor_id();
    this->signature = editor_helpers::form_signature_to_string(stub);
    //
@@ -82,24 +84,21 @@ void FormUseInfoListModelItem::updateFromStub() {
       }
    }
 }
-void FormUseInfoListModelItem::updateUseInfo(const form_stub& used_form) {
-   for (auto& pair : used_form.inbound) {
-      if (pair.first != this->otherID)
-         continue;
-      this->updateUseInfo(pair.second);
+void FormUseInfoListModelItem::updateUseInfo(const dovah::form_stub& used_form) {
+   auto it = used_form.inbound.find(this->user_form.stub);
+   if (it != used_form.inbound.end()) {
+      this->updateUseInfo(it->second);
       return;
    }
    //
-   // If we get here, then we're no longer even used by (used_form).
+   // If we get here, then we're no longer using `used_form`.
    //
    this->flags       = 0;
    this->countPlaced = 0;
    this->countUsed   = 0;
 }
-void FormUseInfoListModelItem::updateUseInfo(const data_t& source) {
-   bool is_reference = false;
-   if (source.other)
-      is_reference = dovah::form_type_is_reference(source.other->form_type) && source.flags & dovah::use_info::entry_flag_to_mask(dovah::use_info::entry_flags::reference::base_form);
+void FormUseInfoListModelItem::updateUseInfo(const dovah::use_info::entry& source) {
+   bool is_reference = dovah::form_type_is_reference(this->user_form.form_type) && source.flags & dovah::use_info::entry_flag_to_mask(dovah::use_info::entry_flags::reference::base_form);
    //
    this->flags       = source.flags;
    this->countUsed   = source.refcount;
@@ -119,7 +118,7 @@ FormUseInfoListModel::FormUseInfoListModel(QObject* parent) : QAbstractTableMode
    QObject::connect(&editor, &DovahKitCore::formRenumbered,           this, &FormUseInfoListModel::formRenumbered);
    QObject::connect(&editor, &DovahKitCore::dataAbandonImminent,      this, &FormUseInfoListModel::clear);
 }
-void FormUseInfoListModel::addUser(const use_info_entry& entry, bool queued) {
+void FormUseInfoListModel::addUser(dovah::form_stub& user_form, const use_info_entry& entry, bool queued) {
    //
    // Do not list child forms as "using" their parents, in the UI. The entry 
    // we process here will always be an inbound entry.
@@ -128,9 +127,7 @@ void FormUseInfoListModel::addUser(const use_info_entry& entry, bool queued) {
       if (entry.refcount <= 1)
          return;
    }
-   bool is_reference = false;
-   if (entry.other)
-      is_reference = dovah::form_type_is_reference(entry.other->form_type) && entry.flags & dovah::use_info::entry_flag_to_mask(dovah::use_info::entry_flags::reference::base_form);
+   bool is_reference = dovah::form_type_is_reference(user_form.form_type) && entry.flags & dovah::use_info::entry_flag_to_mask(dovah::use_info::entry_flags::reference::base_form);
    //
    switch (this->mode) {
       case relationship_mode::general_only:
@@ -143,13 +140,13 @@ void FormUseInfoListModel::addUser(const use_info_entry& entry, bool queued) {
             return;
          break;
    }
-   auto item = new item_type(&entry);
+   auto item = new item_type(user_form, entry);
    if (queued) {
       this->queued_additions.push_back(item);
    } else {
       auto first_inserted = this->children.size();
       auto last_inserted  = first_inserted;
-      this->beginInsertRows(QModelIndex(), first_inserted, last_inserted); // we're not passing the count, we're passing the index of the last row. how annoying.
+      this->beginInsertRows({}, first_inserted, last_inserted); // we're not passing the count, we're passing the index of the last row. how annoying.
       this->children.push_back(item);
       this->endInsertRows();
    }
@@ -184,18 +181,18 @@ void FormUseInfoListModel::updateUser(item_type* item) {
    emit dataChanged(start, end);
 }
 
-void FormUseInfoListModel::formCreated(const dovah::form_stub* stub) {
+void FormUseInfoListModel::formCreated(dovah::form_stub* stub) {
    if (!this->used)
       return;
    for (auto& pair : this->used->inbound) {
-      if (pair.first != stub->formID)
+      if (pair.first != stub)
          continue;
       //
       // A new form was created, and it uses this form (perhaps because it's a duplicate, 
       // or perhaps because it's a brand new form and the form we're currently viewing use 
       // info for is a hardcoded form that the new form uses by default).
       //
-      this->addUser(pair.second, false);
+      this->addUser(*stub, pair.second, false);
       return;
    }
 }
@@ -203,13 +200,13 @@ void FormUseInfoListModel::formModificationImminent(const dovah::form_stub* stub
    if (stub == this->used || !this->used)
       return;
    for (auto* item : this->children) {
-      if (item->otherStub == stub) {
+      if (item->user_form.stub == stub) {
          this->potential_severed_uses.push_back(item);
          break;
       }
    }
 }
-void FormUseInfoListModel::formModified(const dovah::form_stub* stub) {
+void FormUseInfoListModel::formModified(dovah::form_stub* stub) {
    if (!this->used)
       return;
    if (stub == this->used)
@@ -217,7 +214,7 @@ void FormUseInfoListModel::formModified(const dovah::form_stub* stub) {
    auto& watch = this->potential_severed_uses;
    for (int i = 0; i < watch.size(); ++i) {
       auto* item = watch[i];
-      if (item->otherStub == stub) {
+      if (item->user_form.stub == stub) {
          //
          // A known user was altered.
          //
@@ -226,12 +223,12 @@ void FormUseInfoListModel::formModified(const dovah::form_stub* stub) {
       }
    }
    for (auto& pair : this->used->inbound) {
-      if (pair.first != stub->formID)
+      if (pair.first != stub)
          continue;
       //
       // A form was altered to become a user.
       //
-      this->addUser(pair.second, false);
+      this->addUser(*stub, pair.second, false);
       return;
    }
 }
@@ -246,7 +243,7 @@ void FormUseInfoListModel::formDeletionImminent(const dovah::form_stub* stub, bo
    auto  size = list.size();
    for (int i = 0; i < size; ++i) {
       auto* item = list[i];
-      if (item->otherStub == stub) {
+      if (item->user_form.stub == stub) {
          if (is_just_flagged) {
             this->updateUser(item);
             continue;
@@ -260,7 +257,7 @@ void FormUseInfoListModel::formRenumbered(const dovah::form_stub* stub, dovah::b
    auto  size = list.size();
    for (size_t i = 0; i < size; ++i) {
       auto* item = list[i];
-      if (item->otherStub == stub) {
+      if (item->user_form.stub == stub) {
          item->updateFromStub();
          auto index = this->index(i, 1, QModelIndex());
          emit dataChanged(index, index);
@@ -314,9 +311,9 @@ QVariant FormUseInfoListModel::data(const QModelIndex& index, int role) const {
       case 1: // form ID
          switch (role) {
             case Qt::DisplayRole:
-               return editor_helpers::form_id_to_string(item->otherID);
+               return editor_helpers::form_id_to_string(item->user_form.form_id);
             case Qt::UserRole + 0: // sorting
-               return item->otherID;
+               return item->user_form.form_id;
          }
          break;
       case 2: // editor ID or parent cell information
@@ -328,7 +325,7 @@ QVariant FormUseInfoListModel::data(const QModelIndex& index, int role) const {
                if (this->mode == relationship_mode::base_form_only) {
                   return item->parentCell;
                }
-               if (item->otherType == dovah::form_type::land) {
+               if (item->user_form.form_type == dovah::form_type::land) {
                   return item->parentCell;
                }
                return item->editorID;
@@ -394,8 +391,10 @@ void FormUseInfoListModel::build(const dovah::form_stub* used) {
    this->used = used;
    auto& queued = this->queued_additions;
    //
-   for (auto& pair : used->inbound)
-      this->addUser(pair.second, true);
+   for (auto& pair : used->inbound) {
+      assert(!!pair.first);
+      this->addUser(*pair.first, pair.second, true);
+   }
    if (queued.size() == 0)
       return;
    auto first_inserted = this->children.size();
@@ -422,7 +421,7 @@ bool FormUseInfoListModelProxy::filterAcceptsRow(int sourceRow, const QModelInde
    if (this->_formType != dovah::form_type::none) {
       auto* model = (model_type*)this->sourceModel();
       auto* item  = model->row(sourceRow);
-      if (item && item->otherType != this->_formType) {
+      if (item && item->user_form.form_type != this->_formType) {
          return false;
       }
    }
@@ -465,12 +464,12 @@ FormUseInfoList::FormUseInfoList(QWidget* parent) : QTableView(parent) {
          return;
       auto data = (model_item_type*)real.internalPointer();
       if (data) {
-         auto* stub = data->otherStub;
+         auto* stub = data->user_form.stub;
          if (stub) {
             if (dovah::form_type_is_reference(stub->form_type)) {
                dovahkit::subsystems::worldedit::core::get_or_create().center_on_refr(*stub);
             } else {
-               open_edit_dialog_for_form(*(data->otherStub), this);
+               open_edit_dialog_for_form(*stub, this);
             }
          }
       }

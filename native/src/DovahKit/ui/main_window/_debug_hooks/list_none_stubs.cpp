@@ -13,11 +13,11 @@ namespace DovahKitDebug::features {
          QString entry = QString("%1 with %2 users").arg(QString("%1").arg(stub->formID, 8, 16, QChar('0')));
          QString list;
          size_t  count = 0;
-         for (auto& pair : stub->inbound) {
+         for (auto& [user_form, _] : stub->inbound) {
             ++count;
             if (!list.isEmpty())
                list += QString(", ");
-            list += QString("%1").arg(pair.first, 8, 16, QChar('0'));
+            list += QString("%1").arg(user_form->formID, 8, 16, QChar('0'));
          }
          entry = entry.arg(count);
          if (!list.isEmpty()) {

@@ -152,8 +152,7 @@ namespace dovah::utils {
          return;
       }
 
-      for (auto& inbound : location.inbound) {
-         auto* stub = inbound.second.other;
+      for (auto& [stub, _] : location.inbound) {
          if (!stub)
             continue;
          if (form_type_is_reference(stub->form_type)) {

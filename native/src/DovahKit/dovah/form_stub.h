@@ -46,35 +46,35 @@ namespace dovah {
    template<typename loaded_form_t> class loaded_form_ptr;
 
    #pragma region Use Info
-   //
-   // USE INFO
-   //
-   // Use Info serves two purposes: it is a useful thing to be able to display in the UI; and 
-   // it is needed in order to safely delete a form. If Form A refers to Form B, and we delete 
-   // Form B, then we must clear B's form ID from Form A; if we don't, and if we create a new 
-   // form using the former Form B's form ID, then Form A will now have a reference to a form 
-   // that it doesn't expect. As such, Form B must be aware of all inbound connections, incl-
-   // uding from Form A.
-   //
-   // Yet Form A must also have a list of all outbound connections, including to Form B. If 
-   // we delete Form A, then we must be able to tell Form B that Form A no longer refers to 
-   // it; otherwise, if we then delete Form B, it will try to update the non-existent Form A.
-   //
-   // So we must keep track of all connections between forms, bidirectionally.
-   //
-   // ---------------------------------------------------------------------------------------
-   //
-   // NOTES:
-   //
-   //  - Child forms have outbound references to their parent forms, so parent forms have 
-   //    inbound references from their child forms.
-   //
-   using use_info_list = std::map<
-      bare_form_id_t,
-      use_info::entry,
-      std::less<bare_form_id_t>,
-      cobb::multiheap_allocator<std::pair<const bare_form_id_t, use_info::entry>, 64000>
-   >;
+      //
+      // USE INFO
+      //
+      // Use Info serves two purposes: it is a useful thing to be able to display in the UI; and 
+      // it is needed in order to safely delete a form. If Form A refers to Form B, and we delete 
+      // Form B, then we must clear B's form ID from Form A; if we don't, and if we create a new 
+      // form using the former Form B's form ID, then Form A will now have a reference to a form 
+      // that it doesn't expect. As such, Form B must be aware of all inbound connections, incl-
+      // uding from Form A.
+      //
+      // Yet Form A must also have a list of all outbound connections, including to Form B. If 
+      // we delete Form A, then we must be able to tell Form B that Form A no longer refers to 
+      // it; otherwise, if we then delete Form B, it will try to update the non-existent Form A.
+      //
+      // So we must keep track of all connections between forms, bidirectionally.
+      //
+      // ---------------------------------------------------------------------------------------
+      //
+      // NOTES:
+      //
+      //  - Child forms have outbound references to their parent forms, so parent forms have 
+      //    inbound references from their child forms.
+      //
+      using use_info_list = std::map<
+         form_stub*,
+         use_info::entry,
+         std::less<form_stub*>,
+         cobb::multiheap_allocator<std::pair<form_stub* const, use_info::entry>, 64000>
+      >;
    #pragma endregion
 
    class form_stub {
@@ -280,8 +280,7 @@ namespace dovah {
          #pragma region Functions for modifying use info
          void revoke_outbound_reference(form_stub* target, use_info::entry_flag_underlying_type flags = 0);
          void revoke_all_outbound_references_to(form_stub* target);
-         void replace_outbound_reference(bare_form_id_t old, form_stub* changeTo, use_info::entry_flag_underlying_type flags = 0);
-         void replace_outbound_reference(bare_form_id_t old, bare_form_id_t change_to, use_info::entry_flag_underlying_type flags = 0);
+         void replace_outbound_reference(form_stub* change_from, form_stub* change_to, use_info::entry_flag_underlying_type flags = 0);
 
          void sever_all_outbound_references(); // works bidirectionally; use when deleting a form
          #pragma endregion

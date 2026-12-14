@@ -176,11 +176,10 @@ namespace {
          auto  table = lua_gettop(L);
          //
          int   i  = 0; // Lua arrays start with 1, but we ++increment the index before using it, so this is fine
-         for (auto& pair : stub->inbound) {
-            auto& entry = pair.second;
-            if (!entry.other)
+         for (auto& [other, entry] : stub->inbound) {
+            if (!other)
                continue;
-            int wcount = push_native_object(entry.other);
+            int wcount = push_native_object(other);
             while (wcount--)
                lua_seti(L, table, ++i);
          }

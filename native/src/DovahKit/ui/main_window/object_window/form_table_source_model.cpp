@@ -47,8 +47,7 @@ namespace ui::object_window {
       // uses, so that we can update them after the (user) form is changed.
       //
       auto& list = this->forms_pending_use_info_update;
-      for (auto& pair : user->outbound) {
-         auto stub = pair.second.other;
+      for (auto& [stub, _] : user->outbound) {
          if (!stub || stub == user)
             continue;
          if (!list.contains(stub))
@@ -58,8 +57,7 @@ namespace ui::object_window {
    void form_table_source_model::formModified(const dovah::form_stub* stub) {
       assert(!!stub);
       QVector<dovah::form_stub*> now_used_list;
-      for (auto& pair : stub->outbound) {
-         auto* other = pair.second.other;
+      for (auto& [other, _] : stub->outbound) {
          if (other && other != stub)
             now_used_list.push_back(other);
       }

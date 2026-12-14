@@ -105,11 +105,10 @@ namespace dovah {
          case dovah::form_type::actor_base:
             if (_actor_is_unique(*base_stub)) {
                if constexpr (handle_unique_actors_conservatively) {
-                  for (const auto& item : base_stub->inbound) {
-                     auto* referrer = item.second.other;
-                     assert(referrer);
-                     if (referrer->form_type == form_type::quest)
-                        if (_quest_targets_unique_actor(*referrer, *base_stub))
+                  for (const auto& [user_stub, _] : base_stub->inbound) {
+                     assert(user_stub);
+                     if (user_stub->form_type == form_type::quest)
+                        if (_quest_targets_unique_actor(*user_stub, *base_stub))
                            return true;
                   }
                } else {
@@ -139,7 +138,7 @@ namespace dovah {
          return true;
 
       if (auto* ploc = this->dobj.persist_all) {
-         if (refr.outbound.contains(ploc->formID)) {
+         if (refr.outbound.contains(const_cast<form_stub*>(ploc))) {
             auto loaded_refr = refr.load_even_if_unsafe({}).ptr_cast<loaded_forms::ObjectReference>();
             if (loaded_refr) {
                auto* extra = loaded_refr->extra_data.get<loaded_forms::components::extra_data_types::location>();

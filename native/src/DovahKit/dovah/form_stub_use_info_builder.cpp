@@ -63,12 +63,12 @@ namespace dovah {
          
          auto& stub = this->_stub;
          auto& list = stub.outbound;
-         auto  hint = list.lower_bound(form_id);
-         if (hint != list.end() && hint->first == form_id) { // form ID already in the outbound-use-info map?
-            auto& entry = hint->second;
-            ++entry.refcount;
-            entry.flags |= flags;
-            return;
+         for (auto& [stub, entry] : list) {
+            if (stub->formID == form_id) {
+               ++entry.refcount;
+               entry.flags |= flags;
+               return;
+            }
          }
          //
          // Else we have to do a lookup (and check for the case of a dangling use).
@@ -93,11 +93,10 @@ namespace dovah {
             });
             return;
          }
-         list.emplace_hint(hint, form_id, use_info::entry{
-            .other    = used_stub,
+         list[used_stub] = use_info::entry{
             .refcount = 1,
             .flags    = flags,
-         });
+         };
       };
 
       for (size_t i = 0; i < size; ++i) {
@@ -133,21 +132,24 @@ namespace dovah {
       this->_pending.extra.clear();
    }
    void form_stub_use_info_builder::clear_all_prior_use_info() const noexcept {
+      form_stub*      parent_stub = nullptr;
       use_info::entry parent_entry;
       //
       auto& stub = this->_stub;
       for (auto& pair : stub.outbound) {
          auto& entry = pair.second;
-         if (entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent))
+         if (entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent)) {
             parent_entry = entry;
+            parent_stub  = pair.first;
+         }
       }
       stub.outbound.clear();
-      if (auto* parent = parent_entry.other) {
+      if (parent_stub) {
          //
          // Do not clear parent/child relationships.
          //
          parent_entry.refcount = 1;
-         stub.outbound[parent->formID] = parent_entry;
+         stub.outbound[parent_stub] = parent_entry;
       }
    }
 

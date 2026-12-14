@@ -243,9 +243,8 @@ void DeleteFormDialogListModel::insertUsers(const dovah::form_deletion_request& 
    };
 
    for (const auto* stub : list) {
-      for (const auto& pair : stub->inbound) {
-         const auto& entry = pair.second;
-         const auto& stub  = *entry.other;
+      for (const auto& [stub_ptr, entry] : stub->inbound) {
+         const auto& stub = *stub_ptr;
          {  // Don't show child forms unless they have a use of the to-be-deleted form besides childhood
             auto* parent = stub.get_parent_form();
             if (parent) {

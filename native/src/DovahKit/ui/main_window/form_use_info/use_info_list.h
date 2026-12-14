@@ -6,9 +6,15 @@
 #include <QString>
 #include <QTableView>
 #include <QTimer>
-#include "../../../dovah/bare_form_id_t.h"
-#include "../../../dovah/form_stub.h"
-#include "../../../dovah/use_info/entry_flag_underlying_type.h"
+#include "dovah/bare_form_id_t.h"
+#include "dovah/form_types.h"
+#include "dovah/use_info/entry_flag_underlying_type.h"
+namespace dovah {
+   namespace use_info {
+      struct entry;
+   }
+   class form_stub;
+}
 
 class FormUseInfoListModel;
 class FormUseInfoListModelItem {
@@ -19,26 +25,27 @@ class FormUseInfoListModelItem {
    friend FormUseInfoListModel;
    public:
       using bare_form_id_t = dovah::bare_form_id_t;
-      using form_stub      = dovah::form_stub;
-      using form_type      = dovah::form_type;
       using flags_type     = dovah::use_info::entry_flag_underlying_type;
-      using data_t         = dovah::use_info::entry;
-      //
-      flags_type      flags       = 0;
-      form_type       otherType   = dovah::form_type::none;
-      uint32_t        countUsed   = 0;
-      uint32_t        countPlaced = 0;
-      bare_form_id_t  otherID     = 0;
-      form_stub*      otherStub   = nullptr;
-      QString signature;
-      QString editorID;
-      QString parentCell;
-      //
+
+   public:
+      struct {
+         bare_form_id_t    form_id   = 0;
+         dovah::form_type  form_type = dovah::form_type::none;
+         dovah::form_stub* stub      = nullptr;
+      } user_form;
+      flags_type flags       = 0;
+      uint32_t   countUsed   = 0;
+      uint32_t   countPlaced = 0;
+      QString    signature;
+      QString    editorID;
+      QString    parentCell;
+
+   public:
       FormUseInfoListModelItem() {}
-      FormUseInfoListModelItem(const dovah::use_info::entry*);
+      FormUseInfoListModelItem(dovah::form_stub& user_form, const dovah::use_info::entry&);
       void updateFromStub(); // update the form's identifying information, e.g. its editor ID
-      void updateUseInfo(const form_stub& used_form); // update the form's use information, e.g. the counts and flags
-      void updateUseInfo(const data_t&);
+      void updateUseInfo(const dovah::form_stub& used_form); // update the form's use information, e.g. the counts and flags
+      void updateUseInfo(const dovah::use_info::entry&);
       inline bool isNonUse() const noexcept { return (this->countUsed | this->countPlaced) == 0; }
 };
 
@@ -60,14 +67,14 @@ class FormUseInfoListModel : public QAbstractTableModel {
       QVector<item_type*> potential_severed_uses;
       QVector<item_type*> queued_additions;
       //
-      void addUser(const use_info_entry&, bool queued); // takes care of all appropriate filtering based on (relationship_mode) and so on
+      void addUser(dovah::form_stub&, const use_info_entry&, bool queued); // takes care of all appropriate filtering based on (relationship_mode) and so on
       void removeUser(item_type*);
       void updateUser(item_type*);
       //
    protected slots:
-      void formCreated(const dovah::form_stub*);
+      void formCreated(dovah::form_stub*);
       void formModificationImminent(const dovah::form_stub*);
-      void formModified(const dovah::form_stub*);
+      void formModified(dovah::form_stub*);
       void formDeletionImminent(const dovah::form_stub*, bool is_just_flagged);
       void formRenumbered(const dovah::form_stub*, dovah::bare_form_id_t oldID, dovah::bare_form_id_t newID);
       //

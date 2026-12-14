@@ -1,4 +1,5 @@
 #include "./form_deletion_request.h"
+#include "../exceptions/form_deletion_failed.h"
 #include "../files/tes_file_reading/file_loader.h"
 #include "../files/file_load_order.h"
 #include "../forms/Form.h"
@@ -107,23 +108,21 @@ namespace dovah {
          throw ex;
       }
 
-      for (auto& pair : start->inbound) {
-         auto& entry = pair.second;
-         auto* other = entry.other;
+      for (auto& [other, entry] : start->inbound) {
          if (this->seen_stubs.find(other) != this->seen_stubs.end())
             continue;
-         this->seen_stubs.insert(entry.other);
+         this->seen_stubs.insert(other);
          //
-         if (!LOAD_FORM_FROM_STUB(entry.other)) { // Check to ensure we can load all users.
+         if (!LOAD_FORM_FROM_STUB(other)) { // Check to ensure we can load all users.
             auto ex = exception(error_code::cannot_load_all_users_of_this_form, this->target);
             ex.details.referent = start;
-            ex.details.referrer = entry.other;
+            ex.details.referrer = other;
             throw ex;
          }
          //
          bool should_delete = false;
          if (entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent)) {
-            assert(!entry.other->is_hardcoded() && "How is a hardcoded form a descendant of a form that can be deleted (and in fact is currently being deleted)?");
+            assert(!other->is_hardcoded() && "How is a hardcoded form a descendant of a form that can be deleted (and in fact is currently being deleted)?");
             should_delete = true;
          } else if (this->delete_dialogue_children) {
             //
@@ -135,7 +134,7 @@ namespace dovah {
             //
             switch (start->form_type) {
                case dovah::form_type::quest:
-                  switch (entry.other->form_type) {
+                  switch (other->form_type) {
                      case dovah::form_type::dialogue_branch:
                         should_delete = (entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::dialogue_branch::parent_quest));
                         break;
@@ -148,19 +147,19 @@ namespace dovah {
                   }
                   break;
                case dovah::form_type::dialogue_branch:
-                  if (entry.other->form_type == dovah::form_type::topic)
+                  if (other->form_type == dovah::form_type::topic)
                      should_delete = (entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::topic::parent_branch));
                   break;
             }
          }
          //
          if (should_delete) {
-            if (_form_should_be_flagged(*entry.other)) {
-               this->forms_needing_flag.insert(entry.other);
+            if (_form_should_be_flagged(*other)) {
+               this->forms_needing_flag.insert(other);
             } else {
-               this->forms_needing_delete.insert(entry.other);
+               this->forms_needing_delete.insert(other);
             }
-            this->_gather_others(entry.other);
+            this->_gather_others(other);
          }
       }
 
@@ -230,9 +229,7 @@ namespace dovah {
       // Gather the forms first. Processing them as we gather them would change use info 
       // and potentially invalidate iterators.
       //
-      for (auto& pair : stub.inbound) {
-         auto& entry = pair.second;
-         auto* other = entry.other;
+      for (auto& [other, entry] : stub.inbound) {
          pending.push_back({ other, (bool)(entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent)) });
       }
       for (auto& [user, user_is_child] : pending) {

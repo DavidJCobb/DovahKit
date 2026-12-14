@@ -48,9 +48,7 @@ std::optional<int32_t> FactionMembersModel::_actorRank(dovah::form_stub& actor_b
 void FactionMembersModel::setFaction(const dovah::form_stub& faction) {
    this->performReset([this, &faction]() {
       this->_faction = &faction;
-      for (auto& pair : faction.inbound) {
-         auto& info = pair.second;
-         auto* user = info.other;
+      for (auto& [user, info] : faction.inbound) {
          if (!user || user->form_type != dovah::form_type::actor_base)
             continue;
 

@@ -19,11 +19,9 @@ namespace dovah::form_stub_helpers {
          return nullptr;
       }
       constexpr const auto flags_mask = use_info::entry_flag_to_mask(Flag);
-      for (auto& pair : user.outbound) {
-         auto& entry = pair.second;
+      for (auto& [used_stub, entry] : user.outbound)
          if (entry.flags & flags_mask)
-            return entry.other;
-      }
+            return used_stub;
       return nullptr;
    }
 }

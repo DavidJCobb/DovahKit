@@ -7,12 +7,7 @@
 
 namespace {
    bool _relationship_may_include(const dovah::form_stub& relationship, const dovah::form_stub& actor) {
-      for (auto& pair : relationship.outbound) {
-         auto& info = pair.second;
-         if (info.other == &actor)
-            return true;
-      }
-      return false;
+      return relationship.outbound.find(const_cast<dovah::form_stub*>(&actor)) != relationship.outbound.end();
    }
 }
 

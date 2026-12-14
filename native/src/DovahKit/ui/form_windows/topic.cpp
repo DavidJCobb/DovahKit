@@ -90,8 +90,7 @@ void FormDialogTopic::_load_impl() {
          if (child.form_type != dovah::form_type::topic_info)
             return false;
 
-         for (const auto& pair : child.inbound) {
-            auto* other = pair.second.other;
+         for (const auto& [other, _] : child.inbound) {
             if (!other || other->form_type != dovah::form_type::topic_info)
                continue;
 

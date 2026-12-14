@@ -113,8 +113,7 @@ void ObjectReferenceLinkedFromModel::setSubject(dovah::form_stub* ref) {
       this->endResetModel();
       return;
    }
-   for (const auto& [_, use] : ref->inbound) {
-      auto* user = use.other;
+   for (const auto& [user, use] : ref->inbound) {
       assert(!!user);
       if (user == ref) // illegal for a ref to link to itself, so don't even bother checking self-uses
          continue;

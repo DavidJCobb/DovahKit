@@ -24,8 +24,8 @@
       //       via the Creation Kit -- but it'll do for now.
       //
       bool found = false;
-      for (auto& pair : race_list->outbound) {
-         if (pair.second.other == this->_params.race) {
+      for (auto& [used_stub, _] : race_list->outbound) {
+         if (used_stub == this->_params.race) {
             found = true;
             break;
          }

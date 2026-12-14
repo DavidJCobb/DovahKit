@@ -419,8 +419,8 @@ void FormDialogQuest::focus_dialogue_topic(dovah::form_stub& stub, dovah::form_s
             dovah::form_stub* topic = &stub;
             dovah::form_stub_helpers::for_each_quest_scene(*this->formStub(), [this, topic, &info](dovah::form_stub& scene) {
                bool refers_to_topic = false;
-               for (auto& use : scene.outbound) {
-                  if (use.second.other == topic) {
+               for (auto& [used_stub, _] : scene.outbound) {
+                  if (used_stub == topic) {
                      refers_to_topic = true;
                      break;
                   }

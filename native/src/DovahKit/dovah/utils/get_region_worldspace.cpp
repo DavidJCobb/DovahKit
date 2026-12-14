@@ -29,8 +29,7 @@ namespace dovah::utils {
       } earliest;
 
       auto& lo = stub.get_owning_load_order();
-      for (auto& pair : stub.inbound) {
-         auto* cell = pair.second.other;
+      for (auto& [cell, _] : stub.inbound) {
          if (!cell || cell->form_type != dovah::form_type::cell)
             continue;
          auto* world = cell->get_parent_form();

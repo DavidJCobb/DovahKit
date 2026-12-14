@@ -27,11 +27,9 @@ namespace dovah::form_stub_helpers {
       if (!can_have_children(parent))
          return false;
 
-      for (auto& pair : parent.inbound) {
-         auto& entry = pair.second;
+      for (auto& [stub, entry] : parent.inbound) {
          if (!(entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent)))
             continue;
-         const auto* stub = entry.other;
          if (needs_to_be_saved_impl(flo, *stub))
             return true;
       }
@@ -40,11 +38,9 @@ namespace dovah::form_stub_helpers {
    }
 
    static bool does_non_persistent_cell_descendant_need_save(const file_load_order& flo, const form_stub& parent) {
-      for (auto& pair : parent.inbound) {
-         auto& entry = pair.second;
+      for (auto& [stub, entry] : parent.inbound) {
          if (!(entry.flags & use_info::entry_flag_to_mask(use_info::entry_flags::base::parent)))
             continue;
-         const auto* stub = entry.other;
          if (is_persistent_ref(*stub))
             continue;
          if (needs_to_be_saved_impl(flo, *stub))

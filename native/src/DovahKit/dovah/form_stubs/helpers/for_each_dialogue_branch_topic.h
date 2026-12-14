@@ -21,10 +21,8 @@ namespace dovah::form_stub_helpers {
 
       if (quest.form_type != form_type::dialogue_branch)
          return;
-      for (auto& pair : quest.inbound) {
-         auto& entry = pair.second;
+      for (auto& [child, entry] : quest.inbound) {
          if (entry.flags & entry_flag_mask) {
-            auto* child = entry.other;
             if (!child || child->form_type != form_type::topic)
                continue;
             if constexpr (std::is_invocable_r_v<bool, Functor, form_stub*>) {

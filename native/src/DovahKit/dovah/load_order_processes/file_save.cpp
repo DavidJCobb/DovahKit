@@ -434,8 +434,7 @@ namespace dovah::load_order_processes {
          // would then bake into the active file during subsequent saves.
          //
          bool can_delete = true;
-         for (auto& pair : stub->inbound) {
-            auto* user = pair.second.other;
+         for (auto& [user, _] : stub->inbound) {
             if (!user)
                continue;
             if (std::find(stubs_to_remove.begin(), stubs_to_remove.begin() + only_none_stubs_past_this_point, user) != stubs_to_remove.end()) // the referencing form is itself going to be discarded.

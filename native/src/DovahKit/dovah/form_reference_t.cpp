@@ -14,8 +14,7 @@ namespace dovah {
       if (this->stub == set_to)
          return;
       if (!owner.is_working_copy) {
-         bare_form_id_t old = this->stub ? this->stub->formID : 0;
-         owner.stub.replace_outbound_reference(old, set_to, this->use_info_flags);
+         owner.stub.replace_outbound_reference(this->stub, set_to, this->use_info_flags);
       }
       this->stub = set_to;
    }

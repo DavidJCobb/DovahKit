@@ -195,8 +195,7 @@ namespace dovah {
                   this->forms[used_id] = used_stub;
                }
 
-               auto& outbound_use = user_stub->outbound[used_id];
-               outbound_use.other    = used_stub;
+               auto& outbound_use = user_stub->outbound[used_stub];
                outbound_use.flags    = use.flags;
                outbound_use.refcount = use.refcount;
             }
@@ -1057,9 +1056,8 @@ namespace dovah {
          //
          // Double-check that we *can* destroy all references to the stub, first.
          //
-         for (auto& pair : stub.inbound) {
-            auto& data = pair.second;
-            if (!data.other || !data.other->load())
+         for (auto& [user_stub, _] : stub.inbound) {
+            if (!user_stub || !user_stub->load())
                return false;
          }
       }
@@ -1073,12 +1071,10 @@ namespace dovah {
       //
       std::vector<form_stub*> pending;
       //
-      for (auto& pair : stub.inbound) {
-         auto& entry = pair.second;
-         auto* other = entry.other;
-         auto  form = other->load();
-         pending.push_back(other); // gather forms to process later. we don't want to sever refs now, as that will change use info and potentially invalidate iterators during the loop
-         other->set_edited(true);
+      for (auto& [user_stub, entry] : stub.inbound) {
+         auto  form = user_stub->load();
+         pending.push_back(user_stub); // gather forms to process later. we don't want to sever refs now, as that will change use info and potentially invalidate iterators during the loop
+         user_stub->set_edited(true);
       }
       for (auto* user : pending) {
          auto form = user->load();
@@ -1130,36 +1126,12 @@ namespace dovah {
          // they *are* loaded, so that user forms have pointers to the used forms rather than the old 
          // form ID in the file data.
          //
-         for (auto& pair : stub.inbound) {
-            auto& entry = pair.second;
-            auto  form  = entry.other->load();
-            entry.other->set_edited(true);
+         for (auto& [user_stub, _] : stub.inbound) {
+            auto  form  = user_stub->load();
+            user_stub->set_edited(true);
          }
       }
       bare_form_id_t old_id = stub.formID;
-      //
-      // Update use info to refer to the new form ID.
-      //
-      for (auto& pair : stub.outbound) {
-         auto& entry = pair.second;
-         auto& other = *entry.other;
-         //
-         auto node = other.inbound.extract(old_id);
-         if (node.empty())
-            continue;
-         node.key() = new_id;
-         other.inbound.insert(std::move(node));
-      }
-      for (auto& pair : stub.inbound) {
-         auto& entry = pair.second;
-         auto& other = *entry.other;
-         //
-         auto node = other.outbound.extract(old_id);
-         if (node.empty())
-            continue;
-         node.key() = new_id;
-         other.outbound.insert(std::move(node));
-      }
       //
       // Update the stub itself to refer to the new form ID.
       //
@@ -1214,11 +1186,10 @@ namespace dovah {
                   // If DovahKit doesn't yet support all form types, then we're gonna need to 
                   // double-check that the inbound references actually can be severed.
                   //
-                  for (auto& pair : stub->inbound) {
-                     auto& data = pair.second;
-                     if (!data.other || !data.other->load()) {
+                  for (auto& [user_stub, _] : stub->inbound) {
+                     if (!user_stub || !user_stub->load()) {
                         auto ex = exception(error_code::cannot_sever_references_to_setting, entry.name);
-                        ex.details.occupying_stub = data.other;
+                        ex.details.occupying_stub = user_stub;
                         throw ex;
                      }
                   }
@@ -1226,9 +1197,8 @@ namespace dovah {
                //
                // Sever those references!
                //
-               for (auto& pair : stub->inbound) {
-                  auto& data = pair.second;
-                  auto  form = data.other->load();
+               for (auto& [user_form, _] : stub->inbound) {
+                  auto  form = user_form->load();
                   form->sever_outbound_references_to(*stub);
                }
             }
@@ -1719,12 +1689,9 @@ namespace dovah {
             // of the forms that reference them can be loaded.
             //
             bool available = true;
-            for (auto& pair : stub->inbound) {
-               auto& entry = pair.second;
-               if (!entry.other)
-                  continue;
-               auto& other = *entry.other;
-               if (!this->is_defined_in_active_file(other)) {
+            for (auto& [user_form_ptr, entry] : stub->inbound) {
+               auto& user_form = *user_form_ptr;
+               if (!this->is_defined_in_active_file(user_form)) {
                   available = false;
                   break;
                }
@@ -1738,7 +1705,7 @@ namespace dovah {
                // stub *can* be loaded without just going and loading it, as the function we usually 
                // use, `file_load_order::_can_destroy_none_stub`, does.)
                //
-               if (!get_form_loader_function(other.form_type) || !can_construct_form_data(other.form_type)) {
+               if (!get_form_loader_function(user_form.form_type) || !can_construct_form_data(user_form.form_type)) {
                   available = false;
                   break;
                }
@@ -2215,11 +2182,10 @@ namespace dovah {
             // However, we first need to check whether we *can* destroy it: does it come 
             // solely from the active file?
             //
-            for (auto& pair : occupier->inbound) {
-               auto& entry = pair.second;
-               if (!entry.other)
+            for (auto& [user_form, entry] : occupier->inbound) {
+               if (!user_form)
                   continue;
-               if (!this->is_defined_in_active_file(*entry.other)) {
+               if (!this->is_defined_in_active_file(*user_form)) {
                   auto ex = exception(error_code::cannot_inject_form_overtop_none_stub, request.target);
                   ex.details.none_stub = occupier;
                   throw ex;

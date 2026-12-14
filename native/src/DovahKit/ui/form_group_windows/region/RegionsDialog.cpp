@@ -435,8 +435,7 @@ void RegionsDialog::_update_cells_in_region_areas() {
    // First, find cells that previously listed this region in CELL/XCLR, but 
    // which are no longer included in the region's areas.
    //
-   for (auto& pair : data.stub->inbound) {
-      auto* cell = pair.second.other;
+   for (auto& [cell, _] : data.stub->inbound) {
       if (!cell || !cell->is_exterior_cell() || cell->get_parent_form() != worldspace)
          continue;
 

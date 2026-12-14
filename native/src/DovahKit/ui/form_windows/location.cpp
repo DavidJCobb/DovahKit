@@ -281,8 +281,7 @@ void FormDialogLocation::_update_contents_views() {
          for (dovah::form_stub* cell : item.cells)
             this->ui.cells->addStub(cell);
       }
-      for (auto& pair : location_stub.inbound) {
-         auto* using_stub = pair.second.other;
+      for (auto& [using_stub, _] : location_stub.inbound) {
          if (using_stub->form_type != dovah::form_type::cell)
             continue;
          if (using_stub->is_exterior_cell())
