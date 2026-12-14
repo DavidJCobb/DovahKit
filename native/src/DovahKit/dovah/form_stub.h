@@ -167,7 +167,6 @@ namespace dovah {
          void receive_inbound_ref(form_stub_passkeys::build_use_info_during_load, form_stub* inbound, uint32_t refcount, use_info::entry_flag_underlying_type flags = 0) noexcept;
 
          void _add_one_way_outbound_reference(form_stub_passkeys::build_use_info_during_load, form_stub* to_stub, use_info::entry_flag_underlying_type flags = 0);
-         void _add_one_way_outbound_reference(form_stub_passkeys::build_use_info_during_load, uint32_t toFormID, use_info::entry_flag_underlying_type flags = 0);
          void _set_parent_form_one_way(form_stub_passkeys::build_use_info_during_load, form_stub* parent);
 
          loaded_form_ptr<loaded_forms::Form> load_even_if_unsafe(form_stub_passkeys::force_form_load);

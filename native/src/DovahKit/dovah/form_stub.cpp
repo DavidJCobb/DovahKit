@@ -591,22 +591,6 @@ namespace dovah {
       if (flags)
          entry.flags |= flags;
    }
-   void form_stub::_add_one_way_outbound_reference(form_stub_passkeys::build_use_info_during_load, uint32_t toFormID, use_info::entry_flag_underlying_type flags) {
-      //
-      // Please refer to the documentation comments in this function's other overload.
-      //
-      if (toFormID == 0)
-         return;
-      auto& list  = this->outbound;
-      auto& entry = list[toFormID];
-      if (!entry.other)
-         entry.other = this->_get_load_order().get_form(toFormID, false);
-      entry.refcount++;
-      //
-      if (flags) {
-         entry.flags |= flags;
-      }
-   }
    void form_stub::_set_parent_form_one_way(form_stub_passkeys::build_use_info_during_load, form_stub* parent) {
       //
       // When setting a parent form during the load process (i.e. before the use info build step), 

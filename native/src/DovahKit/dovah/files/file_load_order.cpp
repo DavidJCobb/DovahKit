@@ -176,44 +176,34 @@ namespace dovah {
       load_order_interfaces::file_load dummy(*this);
       this->none_stubs_file = new tes_file_reading::file_loader(dummy);
       this->none_stubs_file->header.details |= tes_file_reading::file_loader::detail_flag::is_none_stub_dummy;
-      //
-      std::vector<bare_form_id_t> formIDs;
-      std::vector<form_stub*> users;
-      for (auto& pair : this->forms) {
-         auto* stub = pair.second;
-         if (!stub)
-            continue;
-         bool found_any = false;
-         for (auto& pair : stub->outbound) {
-            if (pair.second.other) // if there's a stub pointer, then this isn't a dangling form-to-form reference
-               continue;
-            formIDs.push_back(pair.first);
-            found_any = true;
+
+      for (const auto* worker : this->use_info_build_threads) {
+         for (const auto& [user_stub, uses] : worker->dangling_uses) {
+            assert(!!user_stub);
+            for (const auto& use : uses) {
+               auto  used_id   = use.form_id;
+               auto* used_stub = this->get_form_of_probable_type(form_type::none, used_id);
+               if (used_stub) {
+                  assert(used_stub->is_none_stub() && "Somehow, the use of a non-none-stub has been tracked as a dangling use?!");
+               } else {
+                  used_stub = new form_stub;
+                  used_stub->formID    = used_id;
+                  used_stub->form_type = form_type::none;
+                  used_stub->_add_file(*this->none_stubs_file, 0);
+                  //
+                  this->forms_by_type[form_type::none][used_id] = used_stub;
+                  this->forms[used_id] = used_stub;
+               }
+
+               auto& outbound_use = user_stub->outbound[used_id];
+               outbound_use.other    = used_stub;
+               outbound_use.flags    = use.flags;
+               outbound_use.refcount = use.refcount;
+            }
          }
-         if (found_any)
-            users.push_back(stub);
       }
-      if (formIDs.empty())
-         return;
-      for (auto id : formIDs) {
-         auto* stub = new form_stub;
-         stub->formID    = id;
-         stub->form_type = form_type::none;
-         stub->_add_file(*this->none_stubs_file, 0);
-         //
-         this->forms_by_type[form_type::none][id] = stub;
-         this->forms[id] = stub;
-      }
-      //
-      // Simply creating the none-stubs isn't enough, though: the use info in the 
-      // referencing forms needs to be updated to point to the new none-stubs.
-      //
-      for (auto* user : users) {
-         for (auto& pair : user->outbound) {
-            if (pair.second.other)
-               continue;
-            pair.second.other = this->get_form(form_type::none, pair.first);
-         }
+      for (auto* worker : this->use_info_build_threads) {
+         worker->dangling_uses.clear();
       }
    }
    void file_load_order::_reparent_persistent_references() {

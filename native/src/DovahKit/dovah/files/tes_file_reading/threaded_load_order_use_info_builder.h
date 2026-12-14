@@ -2,6 +2,7 @@
 #include <exception>
 #include <thread>
 #include <unordered_map>
+#include <vector>
 #include "./basic_reader.h"
 #include "../../bare_form_id_t.h"
 
@@ -11,6 +12,13 @@ namespace dovah {
 
 namespace dovah::tes_file_reading {
    class threaded_load_order_use_info_builder : basic_reader {
+      public:
+         struct dangling_use {
+            uint32_t       flags    = 0;
+            bare_form_id_t form_id  = 0;
+            uint32_t       refcount = 0;
+         };
+
       protected:
          std::vector<form_stub*> queue;
          std::thread thread;
@@ -40,6 +48,6 @@ namespace dovah::tes_file_reading {
             std::exception_ptr captured;
             size_t thrown_at_file_offset = 0;
          } exception;
-         std::unordered_map<form_stub*, std::pair<bare_form_id_t, size_t>> dangling_uses;
+         std::unordered_map<form_stub*, std::vector<dangling_use>> dangling_uses;
    };
 }

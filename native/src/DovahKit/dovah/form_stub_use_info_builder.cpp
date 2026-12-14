@@ -3,6 +3,8 @@
 #include "./form_stub_use_info_builder_form_specific_data.h"
 #include "./use_info/entry.h"
 #include "./use_info/entry_flags/base.h"
+#include "./use_info/outbound_build_context.h"
+#include "./files/tes_file_reading/threaded_load_order_use_info_builder.h"
 
 namespace dovah {
    form_stub_use_info_builder::form_stub_use_info_builder(use_info::outbound_build_context& context, form_stub& s) : _context(context), _stub(s) {
@@ -41,21 +43,69 @@ namespace dovah {
          }
       }
    }
+
+
    void form_stub_use_info_builder::commit() {
       if (auto* fsd = this->_form_specific_data) {
-         fsd->commit(*this);
+         fsd->commit(*this); // calls `add_outbound_reference`, which we then handle below
       }
       size_t size = this->_pending.size;
       if (!size)
          return;
       if (size > preallocated_array_size)
          size = preallocated_array_size;
+
+      auto& flo    = this->_stub.get_owning_load_order();
+      auto& worker = this->_context.worker;
+      auto _commit_id = [this, &flo, &worker](uint32_t form_id, uint32_t flags) {
+         if (!form_id)
+            return;
+         
+         auto& stub = this->_stub;
+         auto& list = stub.outbound;
+         auto  hint = list.lower_bound(form_id);
+         if (hint != list.end() && hint->first == form_id) { // form ID already in the outbound-use-info map?
+            auto& entry = hint->second;
+            ++entry.refcount;
+            entry.flags |= flags;
+            return;
+         }
+         //
+         // Else we have to do a lookup (and check for the case of a dangling use).
+         //
+         auto* used_stub = flo.get_form(form_id, false);
+         if (!used_stub) {
+            //
+            // Dangling use; store it to be handled later on the main thread.
+            //
+            auto& dangling = worker.dangling_uses[&stub];
+            for (auto& item : dangling) {
+               if (item.form_id == form_id) {
+                  ++item.refcount;
+                  item.flags |= flags;
+                  return;
+               }
+            }
+            dangling.push_back({
+               .flags    = flags,
+               .form_id  = form_id,
+               .refcount = 1,
+            });
+            return;
+         }
+         list.emplace_hint(hint, use_info::entry{
+            .other    = used_stub,
+            .refcount = 1,
+            .flags    = flags,
+         });
+      };
+
       for (size_t i = 0; i < size; ++i) {
          auto& entry = this->_pending.fixed[i];
-         this->_stub._add_one_way_outbound_reference({}, entry.target_id, entry.flags);
+         _commit_id(entry.target_id, entry.flags);
       }
       for (auto& entry : this->_pending.extra) {
-         this->_stub._add_one_way_outbound_reference({}, entry.target_id, entry.flags);
+         _commit_id(entry.target_id, entry.flags);
       }
       this->clear_pending_use_info();
    }
