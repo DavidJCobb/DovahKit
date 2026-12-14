@@ -1,8 +1,7 @@
+﻿
+# Building use info for extra data
 
-The document  <use info build process.txt>  is required reading.  This document 
-builds and elaborates on that one, describing  the conventions for handling use 
-info within extra-data.  We also assume that you're already  familiar with what 
-extra-data actually are.
+Refer to [Building use info for a form type](./building%20use%20info%20for%20a%20form%20type.md) for background.
 
 Form-to-form references outbound from  extra-data can be divided into two basic 
 categories: "single" uses and "vector" uses. These are roughly analogous to the 
@@ -26,16 +25,15 @@ references that can exist in whole forms.  Consider the following two examples:
       concatenated into a single list. Thus, XCLR produces "vector" uses.
 
 The conventions for safely handling use  info (per the considerations described 
-in <use info build process.txt>) are as follows:
+in [Building use info for a form type](./building%20use%20info%20for%20a%20form%20type.md)) are as follows:
 
-   a) A struct named (extra_data_use_info_state) has been defined with room for 
+   a) A struct named `extra_data_use_info_state` has been defined with room for 
       every possible  "single" use in every known extra-data  type. Each extra-
       data type will be given access to both the normal use-info-builder object 
       and to this state object, and will be expected to load "single" uses into 
       the state object rather than committing them to the use-info-builder.
 
-   b) "Array" uses, on the other hand, should be sent directly to the use-info-
-      builder.
+   b) "Array" uses, on the other hand, should be sent directly to the use-info-builder.
 
    c) The containing form's use info generator should create an instance of the 
       state struct, and commit it after the record has been read.
