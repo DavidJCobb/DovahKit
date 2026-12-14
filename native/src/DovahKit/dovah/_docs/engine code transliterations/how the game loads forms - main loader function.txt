@@ -31,8 +31,9 @@ enum form_type : uint8_t; // i'm not gonna dump a 120-line enum in here, sorry
 //  - TESForm* Arg3 == An already-existing form to load (when loading content on-demand rather than at startup)
 //  - bool     Arg4 == 
 //
+// LE: 4401B0
 // AddressLib ID (SSE 1.6.1170.0): 13763
-bool TESDataHandler::sub004401B0(TESFile& Arg1, bool Arg2, TESForm* Arg3, bool Arg4) {
+bool TESDataHandler::HandleRecord(TESFile& Arg1, bool Arg2, TESForm* Arg3, bool Arg4) {
    tls2EB = true;
    // [EBP-0x0C] == this
    // EBX        == Arg1
@@ -616,4 +617,137 @@ void TESFile::SetUpFormFromRecordHeader(TESForm& form) {
    #endif
 
    form.AppendToSourceFileList(this);
+}
+
+// LE:43FEC0
+bool TESDataHandler::RegisterForm(TESForm* form) {
+   // edi = this;
+   if (!form)
+      return false;
+   switch (form->formType) {
+      case FormType::MagicEffect: // 0x12
+         // LE:4400C0
+         this->formArrays[FormType::MagicEffect].append(&form);
+         if (auto* eax = dynamic_cast<EffectSetting*>(form)) { // MGEF
+            // 4400EB
+            sub405100(eax);
+            return true;
+         }
+         // jumped to 440126
+         return true;
+         
+      case FormType::Region: // 0x3A
+         // LE:43FF6D
+         {
+            auto esp0C = form;
+            this->regionList->head.InsertAfterMe(&esp0C, 0, 0);
+         }
+         this->formArrays[FormType::Region].append(&form);
+         return true;
+         
+      case FormType::Cell: // 0x3C
+         // LE:43FF22
+         {
+            auto* cell = (TESObjectCELL*)form;
+            if (cell->IsInterior()) {
+               this->interiorCells.sub43BEF0(this->interiorCells._freeIdx, &cell); // presumably "append"
+            }
+         }
+         return true;
+         
+      case FormType::Reference: // 0x3D
+      case FormType::ProjectileMissile: // 0x3F
+      case 0x40: // 0x40
+      case 0x41: // 0x41
+      case 0x42: // 0x42
+      case 0x43: // 0x43
+      case 0x44: // 0x44
+      case 0x45: // 0x45
+      case 0x46: // 0x46
+         // LE:43FFF1
+         {
+            auto* ref = dynamic_cast<TESObjectREFR*>(form);
+            if (!ref)
+               return true;
+            TESObjectCELL* cell = ref->parentCell;
+            
+            bool lookup_from_world = false;
+            if (cell) {
+               if (!cell->IsInterior()) {
+                  lookup_from_world = true;
+               }
+            } else {
+               cell = ptrTES->currentCell;
+               lookup_from_world = !cell;
+            }
+            if (!lookup_from_world) {
+               auto* world = ptrTES->GetCurrentWorldspace();
+               ecx = cell->unk38;
+               edx = cell->unk34;
+               std::pair<uint32_t, uint32_t> pair = { cell->unk34, cell->unk38 };
+               cell = this->sub43F830(pair, world, 1);
+            }
+            
+            if (!cell)
+               return true;
+            cell->AddRefToCell(ref, false);
+            if (ref->sub4D9890(1)) // check if the ref *should* be persistent?
+               ref->ModifyPersistentFlag(true);
+            if (!ref->sub4D4FA0()) // == !(ref->baseForm && (ref->baseForm->flags & (1 << 15)))
+               return true;
+            ref->ModifyFlag00008000(true);
+         }
+         return true;
+         
+      case FormType::Worldspace: // 0x47
+         // LE:43FF98
+         {
+            auto a = &esp18;
+            auto b = &esp18;
+            this->formArrays[FormType::Worldspace].sub4A51A0(&a);
+            this->formArrays[FormType::Worldspace].sub43D320(&esp14, &a, &b);
+         }
+         return true;
+         
+      case FormType::Package: // 0x4F
+         // LE:43FFE1
+         this->formArrays[FormType::Package].append(&form);
+         return true;
+      
+      case FormType::AddonNode: // 0x5E
+         // LE:440109
+         this->RegisterAddonNode(form); // adds form to TESDataHandler::addonNodes based on the addon node UID
+         break;
+      
+   }
+   // LE:440111
+   this->formArrays[form->formType].append(&form); // array is (formType*0xC+8+this)
+   // LE:440126
+   return true;
+}
+
+// LE:43CA70
+void TESDataHandler::RegisterAddonNode(BGSAddonNode* form) {
+   if (!form)
+      return;
+   const auto esi = form->unk3C; // presumably the add-on node UID
+   //
+   // everything below is probably inlined from NiTPrimitiveArray<BGSAddonNode*>, 
+   // e.g. some `insert` member function.
+   //
+   if (esi < this->addonNodes._size) { // 67A
+      auto* eax = &this->addonNodes._data[esi];
+      if (eax && eax == form) {
+         goto append;
+      }
+   }
+   if (esi == -1) {
+append:
+      this->addonNodes.subAEC430(&form);
+      return;
+   }
+   if (esi >= this->addonNodes._capacity) {
+      this->addonNodes.resize(this->addonNodes._growthSize + esi);
+   }
+   this->addonNodes.assign_element(esi, &form);
 }

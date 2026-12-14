@@ -1,0 +1,32 @@
+
+// virtual 0x38, not overridden on DOBJ
+// LE:451D50
+void TESForm::SetFormID(uint32_t form_id, bool Arg2) {
+   if (form_id == this->formID) {
+      return;
+   }
+   
+   if (this->flags & 0x4000) [[unlikely]] { // branch body reordered to end of function
+      this->formID = form_id;
+      return;
+   }
+   
+   uint32_t esp18; // pointer?
+   if (this->formID) {
+      sFormIDToFormPointerMapLock.Lock();
+      ptrFormIDToFormPointerMap->remove(this->formID, esp18); // both passed by reference
+      sFormIDToFormPointerMapLock.Unlock();
+   }
+   esp18 = 0;
+   if (Arg2) {
+      if (this->formID)
+         ptrTESDataHandler->ForgetCreatedFormID(this->formID);
+   }
+   this->formID = form_id;
+   if (!form_id)
+      return;
+   sFormIDToFormPointerMapLock.Lock();
+   auto esp1C = this;
+   ptrFormIDToFormPointerMap->insert(form_id, /*by ref:*/esp1C, /*by ref:*/esp1C);
+   sFormIDToFormPointerMapLock.Unlock();
+}

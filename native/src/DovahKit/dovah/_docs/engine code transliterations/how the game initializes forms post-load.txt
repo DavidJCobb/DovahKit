@@ -1,0 +1,114 @@
+
+static TimeGlobals s_TimeGlobals_instance; // LE:012E5690
+TimeGlobals* ptrTimeGlobals; // LE:012E35DC
+
+// LE:43EFE0
+void TESDataHandler::FinalizeDataLoad() {
+   BGSDefaultObjectManager::GetSingleton()->InitItemImpl();
+   this->InitializeFormsOfType(FormType::FormList, 0x012E57A8);
+   
+   if (!ptrTimeGlobals) {
+      ptrTimeGlobals = new (&s_TimeGlobals_instance) TimeGlobals;
+   }
+   
+   if (GetDefaultLandTexture()) { // TESLandTexture*
+      GetDefaultLandTexture()->unk1C = BGSDefaultObjectManager::GetSingleton()->forms[0x1C]; // DLMT
+   }
+   
+   *(0x01B97ECC)->subAF7070(5);
+   
+   for(FormType ft = 0; ft < 0x87; ++ft) {
+      switch (ft) {
+         case FormType::Script:
+         case FormType::Worldspace:
+         case FormType::FormList:
+            continue;
+      }
+      this->InitializeFormsOfType(ft, 0x012E57A8);
+   }
+   
+   for(uint32_t i = 0; i < 0xA4; ++i) {
+      GetActorValueByIndex(i)->InitItemImpl();
+   }
+   
+   for(auto* form : this->formArrays[FormType::NPC]) {
+      auto* ecx = static_cast<TESActorBaseData*>(form);
+      ecx->CopyFromTemplateForms(nullptr); // TESActorBaseData virtual function 0x04
+      form->FreeFaceGenDataIfProcessed();
+   }
+   for(auto* form : this->formArrays[FormType::Race]) {
+      form->FinalizeDataLoad(); // calls LE:579840, which does some stuff related to TESObjectARMA and models?
+   }
+   
+   if (ptrTES->GetOrCreateNavMeshInfoMap()) {
+      ptrTES->GetOrCreateNavMeshInfoMap()->InitItemImpl();
+   }
+   
+   for(auto* form : this->formArrays[FormType::Worldspace]) {
+      form->InitItemImpl();
+   }
+   sub4F2270(); // related to worldspaces and sky cells
+   
+   BGSLoadFormBuffer esp14; // polymorphic
+   for(auto* item : this->formArrays[FormType::Cell]) {
+      ecx->LoadChanges(/*BGSLoadGameBuffer&*/esp14);
+   }
+   esp14.unk08->subA495F0(esp14.unk04);
+   
+   ptrGlobalIdleManager->PostLoadBuild();
+   ptrGlobalCameraPathManager->PostLoadBuild();
+   
+   sub4050E0(); // initialize all EffectSetting forms?
+   sub55D2D0(); // initialize Faction forms?
+   
+   if (!this->formArrays[FormType::Race].empty()) {
+      sub43D480(&this->formArrays[FormType::Race], 0x43B810, 0, this->formArrays[FormType::Race].size() - 1);
+   }
+   *(TESObjectCELL**)0x012E5638 = nullptr; // tracks CELL record we're currently loading [children of]
+   // esp14.~BGSLoadGameBuffer();
+}
+
+void TESDataHandler::InitializeFormsOfType(FormType ft, uint32_t unused) {
+   for(auto* form : this->formArrays[ft]) {
+      form->InitItemImpl();
+   }
+}
+
+void sub4050E0() {
+   // this list is altered by `sub405100` called by `TESDataHandler::RegisterForm`:
+   auto& esi = *(BSTList<TESForm*>*)0x012E2CC0; // linked list
+   for(auto* form : esi) {
+      form->InitItemImpl();
+   }
+}
+
+bool sub55C780(TESFaction* form) {
+   if (!form)
+      return true;
+   TESForm* esp04 = form;
+   form->unk1C.sub55C570(&esp04);
+   return true;
+}
+void sub55D2D0() {
+   ptrTESDataHandler->ForEachFormOfType(FormType::Faction, &sub55C780);
+}
+
+void sub43D480(
+   BSTArray<T>& Arg1,
+   void*        Arg2,
+   uint32_t     Arg3,
+   size_t       Arg4
+) {
+   if (Arg3 >= Arg4)
+      return;
+   auto edi = Arg3;
+   do {
+      auto esi = sub43C820(Arg1, Arg2, edi, Arg4);
+      if (esi > 0) {
+         sub43D480(Arg1, Arg2, edi, esi - 1);
+      }
+      if (esi >= Arg1->size() - 1)
+         break;
+      edi = esi + 1;
+   } while (edi < Arg4);
+}
