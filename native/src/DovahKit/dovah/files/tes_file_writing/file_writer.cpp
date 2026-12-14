@@ -217,10 +217,10 @@ namespace dovah::tes_file_writing {
          for (auto& typeinfo : form_types) {
             if (!form_type_is_cell_child(typeinfo.form_type))
                continue;
-            const bool must_be_persistent = typeinfo.form_type != form_type::land && typeinfo.form_type != form_type::navmesh;
+            const bool must_not_be_persistent = typeinfo.form_type != form_type::land && typeinfo.form_type != form_type::navmesh;
 
-            this->owner.for_each_active_file_override_of_type(typeinfo.form_type, [&opened, &record, must_be_persistent](const form_stub* stub) {
-               if (must_be_persistent) {
+            this->owner.for_each_active_file_override_of_type(typeinfo.form_type, [&opened, &record, must_not_be_persistent](const form_stub* stub) {
+               if (must_not_be_persistent) {
                   if (stub->test_record_flags(tes_file_record_header::flag::persistent))
                      return false;
                }
