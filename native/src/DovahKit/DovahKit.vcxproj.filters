@@ -11159,6 +11159,9 @@
     <ClInclude Include="ui\main_window\_debug_hooks\mega_tests\mass_itm_cells_in_world.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="dovah\use_info\outbound_build_context.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <QtUic Include="ui\main_window.ui">

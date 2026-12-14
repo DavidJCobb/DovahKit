@@ -202,9 +202,6 @@ namespace dovah {
             }
          }
       }
-      for (auto* worker : this->use_info_build_threads) {
-         worker->dangling_uses.clear();
-      }
    }
    void file_load_order::_reparent_persistent_references() {
       //
@@ -279,6 +276,13 @@ namespace dovah {
             std::rethrow_exception(captured);
          }
       }
+      //
+      // These next steps have to be single-threaded. First, we need to build any 
+      // none-stubs that are needed; then, we need to use outbound use info to 
+      // build inbound use info. None-stubs need to be built first so that the 
+      // references to them are properly made bidirectional.
+      //
+      this->_build_none_stubs();
       {
          auto guard = std::lock_guard(this->use_info_build_threads_lock);
          for (auto*& entry : builders) {
@@ -287,13 +291,6 @@ namespace dovah {
          }
          this->save_load_state.flags |= save_load_flag::use_info_outbound_complete;
       }
-      //
-      // These next steps have to be single-threaded. First, we need to build any 
-      // none-stubs that are needed; then, we need to use outbound use info to 
-      // build inbound use info. None-stubs need to be built first so that the 
-      // references to them are properly made bidirectional.
-      //
-      this->_build_none_stubs();
       for (auto& pair : this->forms) {
          auto* stub = pair.second;
          if (!stub || stub->form_type == form_type::none) // none-type forms (which are usually, but not always, none-stubs) should never have outbound references, so we can skip them

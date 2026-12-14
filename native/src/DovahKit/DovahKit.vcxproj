@@ -2480,6 +2480,7 @@
     <ClInclude Include="dovah\use_info\FOR_EACH_ENTRY_FLAG_TYPE.define.h" />
     <ClInclude Include="dovah\use_info\FOR_EACH_ENTRY_FLAG_TYPE.undef.h" />
     <ClInclude Include="dovah\use_info\is_entry_flag_type.h" />
+    <ClInclude Include="dovah\use_info\outbound_build_context.h" />
     <ClInclude Include="dovah\utils\asset_paths\scope_to_folder.h" />
     <ClInclude Include="dovah\utils\auto_door_envelopes_teleport_marker.h" />
     <ClInclude Include="dovah\utils\conditions\classify_boolean_comparison.h" />

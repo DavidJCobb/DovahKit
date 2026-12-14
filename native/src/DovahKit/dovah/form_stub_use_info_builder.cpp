@@ -93,7 +93,7 @@ namespace dovah {
             });
             return;
          }
-         list.emplace_hint(hint, use_info::entry{
+         list.emplace_hint(hint, form_id, use_info::entry{
             .other    = used_stub,
             .refcount = 1,
             .flags    = flags,
