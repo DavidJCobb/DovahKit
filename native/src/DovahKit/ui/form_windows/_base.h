@@ -90,6 +90,7 @@ class FormEditDialogMixin : public FormEditDialogInterface {
       
       void _unload_form_data();
       void _load_form_data();
+      bool _check_form_is_mutable() const;
       
    public:
       ~FormEditDialogMixin();
@@ -144,6 +145,8 @@ class FormEditDialogMixin : public FormEditDialogInterface {
       #pragma endregion
       
    private:
+      bool _form_is_mutable = false;
+
       //
       // For dialogs that use working copies, `form` is a bare pointer to the 
       // working copy, and `_destination_form` is the "real" loaded form, to 

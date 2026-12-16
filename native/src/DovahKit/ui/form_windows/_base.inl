@@ -40,6 +40,19 @@ void CLASS_NAME::_load_form_data() {
    }
 }
 
+CLASS_TEMPLATE_PARAMS
+bool CLASS_NAME::_check_form_is_mutable() const {
+   if (!this->stub)
+      return false;
+   if (this->stub->formID != 0)
+      return true;
+   if (dovah::form_type_info::lookup(this->stub->form_type).flags & dovah::form_type_info::flag::is_singleton)
+      return true;
+   if (this->stub->get_owning_load_order().is_defined_in_active_file(*this->stub))
+      return true;
+   return false;
+}
+
 #pragma region Accessors
    CLASS_TEMPLATE_PARAMS
    std::string& CLASS_NAME::editor_id() {
@@ -121,6 +134,7 @@ void CLASS_NAME::initialize(this auto&& self, dovah::form_stub& stub) {
          self.stub->delete_working_copy();
          emit editor.formWorkingCopyDeleteComplete(self.stub);
          self.stub = nullptr;
+         self._form_is_mutable = false;
       });
    }
    
@@ -130,12 +144,14 @@ void CLASS_NAME::initialize(this auto&& self, dovah::form_stub& stub) {
       QObject::connect(&editor, &DovahKitCore::dataAbandonImminent, dialog, [&self, dialog]() {
          self._unload_form_data();
          self.stub = nullptr;
+         self._form_is_mutable = false;
          dialog->reject();
       });
       QObject::connect(&editor, &DovahKitCore::formDeletionImminent, dialog, [&self, dialog](dovah::form_stub* stub, bool just_being_flagged) {
          if (stub == self.stub) {
             self._unload_form_data();
             self.stub = nullptr;
+            self._form_is_mutable = false;
             dialog->reject();
          }
       });
@@ -143,7 +159,7 @@ void CLASS_NAME::initialize(this auto&& self, dovah::form_stub& stub) {
       QObject::connect(&editor, &DovahKitCore::dataSaveImminent, dialog, [&self]() {
          self._unload_form_data();
       });
-      //
+      
       auto _reload = [&self]() {
          if (!self.stub)
             return;
@@ -151,6 +167,16 @@ void CLASS_NAME::initialize(this auto&& self, dovah::form_stub& stub) {
       };
       QObject::connect(&editor, &DovahKitCore::dataSaveComplete, dialog, _reload);
       QObject::connect(&editor, &DovahKitCore::dataSaveFailed,   dialog, _reload);
+
+      self._form_is_mutable = self._check_form_is_mutable();
+      self.ui.buttonOK->setEnabled(self._form_is_mutable);
+      //
+      QObject::connect(&editor, &DovahKitCore::formRenumbered, dialog, [&self, dialog](dovah::form_stub* stub) {
+         if (stub != self.stub)
+            return;
+         self._form_is_mutable = self._check_form_is_mutable();
+         self.ui.buttonOK->setEnabled(self._form_is_mutable);
+      });
    }
    #pragma endregion
    
@@ -187,6 +213,8 @@ void CLASS_NAME::load() {
 CLASS_TEMPLATE_PARAMS
 void CLASS_NAME::save() {
    if (!this->stub)
+      return;
+   if (!this->_form_is_mutable)
       return;
    
    auto& editor = DovahKitCore::get();
