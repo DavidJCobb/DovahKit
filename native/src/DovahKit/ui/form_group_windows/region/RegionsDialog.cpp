@@ -11,6 +11,7 @@
 #include "dovah/form_stub.h"
 #include "dovah/form_stubs/helpers/get_unique_outbound_use.h"
 #include "dovah/form_stubs/helpers/get_worldspace_cell_by_grid.h"
+#include "dovah/load_order_requests/form_creation_request.h"
 #include "dovah/use_info/entry_flags/region.h"
 #include "dovah/utils/get_region_worldspace.h"
 #include "editor/core.h"

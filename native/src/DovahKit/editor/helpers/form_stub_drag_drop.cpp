@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QDataStream>
 #include <QIODevice>
+#include "dovah/form_stub.h"
 #include "../core.h"
 
 namespace editor_helpers {

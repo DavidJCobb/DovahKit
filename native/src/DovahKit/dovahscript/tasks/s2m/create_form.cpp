@@ -2,6 +2,7 @@
 #include "editor/core.h"
 #include "editor/localize/form_creation_error_code.h"
 #include "dovah/exceptions/form_creation_failed.h"
+#include "dovah/load_order_requests/form_creation_request.h"
 #include "dovah/utils/form_type_is_cell_child.h"
 
 // for forms whose parentage is unconventional

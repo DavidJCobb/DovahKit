@@ -3,6 +3,8 @@
 #include "dovah/datastores/story_manager/node.h"
 #include "dovah/datastores/story_manager/branch_node.h"
 #include "dovah/datastores/story_manager/leaf_node.h"
+#include "dovah/form_stub.h"
+#include "dovah/form_types.h"
 #include "./passkeys/core_controls_model.h"
 #include "./StoryManagerFormsModel.h"
 

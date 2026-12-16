@@ -9,6 +9,8 @@
 #pragma endregion
 #include "dovah/datastores/camera_paths/node.h"
 #include "dovah/forms/CameraPath.h"
+#include "dovah/load_order_requests/form_creation_request.h"
+#include "dovah/load_order_requests/form_duplication_request.h"
 #include "dovah/form_stub.h"
 #include "dovahscript/dovahscript_host.h"
 #include "editor/core.h"

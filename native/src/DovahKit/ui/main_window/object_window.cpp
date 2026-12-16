@@ -5,6 +5,8 @@
 #include "dovah/exceptions/form_creation_failed.h"
 #include "dovah/exceptions/form_renumber_failed.h"
 #include "dovah/forms/Quest.h"
+#include "dovah/load_order_requests/form_creation_request.h"
+#include "dovah/load_order_requests/form_renumber_request.h"
 #include "dovah/utils/form_type_is_object_with_bounds.h"
 #include "editor/core.h"
 #include "editor/open_window_for_form.h"

@@ -1,5 +1,7 @@
 #include "./dovahkit_message_log_model.h"
 #include "helpers/qt/strings.h"
+#include "dovah/form_stub.h"
+#include "dovah/form_types.h"
 #include "../../core.h"
 #include "../../open_window_for_form.h"
 #include "../../helpers/backend_error_to_string.h"

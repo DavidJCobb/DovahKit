@@ -2,6 +2,7 @@
 #include "editor/core.h"
 #include "dovah/exceptions/form_deletion_failed.h"
 #include "dovah/files/file_load_order.h"
+#include "dovah/load_order_requests/form_deletion_request.h"
 #include "../../core/verify_threading.h"
 #include "../../core/subsystems/coordinator.h"
 #include "../../core/subsystems/userdata.h"

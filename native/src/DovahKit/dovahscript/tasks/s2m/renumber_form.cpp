@@ -1,6 +1,8 @@
 #include "./renumber_form.h"
 #include "dovah/exceptions/form_renumber_failed.h"
 #include "dovah/files/file_load_order.h"
+#include "dovah/load_order_requests/form_renumber_request.h"
+#include "dovah/form_stub.h"
 #include "editor/core.h"
 
 namespace {

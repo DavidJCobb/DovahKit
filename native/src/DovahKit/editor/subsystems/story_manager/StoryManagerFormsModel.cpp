@@ -13,6 +13,7 @@
 #include "dovah/forms/StoryManagerBranchNode.h"
 #include "dovah/forms/StoryManagerEventNode.h"
 #include "dovah/forms/StoryManagerQuestNode.h"
+#include "dovah/load_order_requests/form_creation_request.h"
 #include "dovah/form_stub.h"
 #include "editor/helpers/form_identifiers_to_string.h"
 #include "editor/helpers/story_event_name.h"

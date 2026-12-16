@@ -1,16 +1,10 @@
 #pragma once
 #include <cstdint>
 #include <filesystem>
+#include <functional>
+#include <vector>
 #include <QObject>
 #include "dovah/bare_form_id_t.h"
-#include "dovah/files/file_load_order.h"
-
-#include "dovah/load_order_requests/form_creation_request.h"
-#include "dovah/load_order_requests/form_deletion_request.h"
-#include "dovah/load_order_requests/form_duplication_request.h"
-#include "dovah/load_order_requests/form_renumber_request.h"
-#include "dovah/load_order_requests/game_setting_edit_request.h"
-#include "dovah/load_order_requests/game_setting_renumber_request.h"
 
 namespace dovah {
    namespace exceptions {
@@ -24,10 +18,15 @@ namespace dovah {
    class bsa_load_order;
    class compiled_papyrus_script;
    class file_load_order;
+   class form_creation_request;
    class form_deletion_request;
+   class form_duplication_request;
+   class form_renumber_request;
    class form_stub;
    enum class form_type : uint8_t;
    enum class game;
+   struct game_setting_value;
+   class  loaded_game_setting;
    struct tes_file_header;
    namespace tes_file_reading {
       class file_loader;

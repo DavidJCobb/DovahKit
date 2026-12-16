@@ -1,4 +1,5 @@
 #include "./is_form_type_legal_to_create.h"
+#include "dovah/data/game.h"
 #include "editor/core.h"
 
 namespace editor_helpers {

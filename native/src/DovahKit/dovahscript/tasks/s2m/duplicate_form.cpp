@@ -1,4 +1,6 @@
 #include "./duplicate_form.h"
+#include "dovah/load_order_requests/form_duplication_request.h"
+#include "dovah/form_stub.h"
 #include "editor/core.h"
 #include "editor/helpers/make_editor_id_for_duplicate.h"
 #include "editor/localize/form_creation_error_code.h"

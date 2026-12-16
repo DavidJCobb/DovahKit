@@ -1,5 +1,6 @@
 #include "./game_settings_subsystem.h"
 #include "dovah/data/game_settings.h"
+#include "dovah/files/file_load_order.h" // loaded_game_setting
 #include "editor/core.h"
 
 namespace dovahkit::subsystems::game_settings {

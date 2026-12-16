@@ -12,6 +12,8 @@
 #include "dovah/datastores/idles/idle_node.h"
 #include "dovah/datastores/idles/loose_idle_list_node.h"
 #include "dovah/forms/IdleAnimation.h"
+#include "dovah/load_order_requests/form_creation_request.h"
+#include "dovah/load_order_requests/form_duplication_request.h"
 #include "dovah/form_stub.h"
 #include "dovahscript/dovahscript_host.h"
 #include "editor/core.h"

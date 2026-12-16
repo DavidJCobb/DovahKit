@@ -1,6 +1,7 @@
 #include "./FormSubdialogSceneDialogueAction.h"
 #include <limits>
 #include "dovah/forms/Topic.h"
+#include "dovah/load_order_requests/form_creation_request.h"
 #include "editor/core.h"
 #include "editor/form_stub_meta_type.h"
 #include "editor/open_window_for_form.h"
