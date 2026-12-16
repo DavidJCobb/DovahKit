@@ -146,6 +146,9 @@ class FormEditDialogMixin : public FormEditDialogInterface {
       
    private:
       bool _form_is_mutable = false;
+      #if _DEBUG
+         bool _is_saving = false;
+      #endif
 
       //
       // For dialogs that use working copies, `form` is a bare pointer to the 

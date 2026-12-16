@@ -83,6 +83,9 @@ bool CLASS_NAME::_check_form_is_mutable() const {
 
    CLASS_TEMPLATE_PARAMS
    void CLASS_NAME::edit_record_flags(uint32_t bits, bool clear_or_set) {
+      #if _DEBUG
+         assert(this->_is_saving && "A form-editing dialog shouldn't actually modify the form to which it pertains outside of a \"save\" operation!");
+      #endif
       if constexpr (uses_working_copy) {
          if (clear_or_set)
             _stub_info.record_flags |= bits;
@@ -216,6 +219,9 @@ void CLASS_NAME::save() {
       return;
    if (!this->_form_is_mutable)
       return;
+   #if _DEBUG
+      this->_is_saving = true;
+   #endif
    
    auto& editor = DovahKitCore::get();
    {  // Unhook signals so we aren't notified about ourselves. If we try to access `this->form` 
@@ -260,11 +266,18 @@ void CLASS_NAME::save() {
       emit editor.formWorkingCopyCommitComplete(this->stub);
    }
    emit editor.formModified(this->stub);
+
+   #if _DEBUG
+      this->_is_saving = false;
+   #endif
 }
 
 #pragma region Helpers
    CLASS_TEMPLATE_PARAMS
    void CLASS_NAME::write_form_ref(dovah::form_reference_t& dst, dovah::form_stub* value) {
+      #if _DEBUG
+         assert(this->_is_saving && "A form-editing dialog shouldn't actually modify the form to which it pertains outside of a \"save\" operation!");
+      #endif
       if constexpr (uses_working_copy) {
          dst.set(*this->form, value);
       } else {
@@ -279,6 +292,9 @@ void CLASS_NAME::save() {
       dovah::form_stub* value,
       bool remove_if_empty
    ) {
+      #if _DEBUG
+         assert(this->_is_saving && "A form-editing dialog shouldn't actually modify the form to which it pertains outside of a \"save\" operation!");
+      #endif
       if (value || !remove_if_empty) {
          auto* data = extra.get_or_create<ExtraData>();
          if (data)
