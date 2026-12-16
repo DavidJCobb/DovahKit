@@ -84,6 +84,7 @@ class FormEditDialogMixin : public FormEditDialogInterface {
       struct dummy_type {};
       
       struct working_copy_stub_info_type {
+         dovah::loaded_form_ptr<loaded_form_type> destination_form; // keep form loaded while the dialog is open, until we commit to it
          std::string editor_id;
          uint32_t    record_flags = 0;
       };
@@ -129,8 +130,8 @@ class FormEditDialogMixin : public FormEditDialogInterface {
       // The form data to which the dialog's code should make changes.
       std::conditional_t<
          uses_working_copy,
-         loaded_form_type*,
-         dovah::loaded_form_ptr<loaded_form_type>
+         loaded_form_type*, // working copy
+         dovah::loaded_form_ptr<loaded_form_type> // managed pointer
       > form = {};
       
       #pragma region Helpers
@@ -150,23 +151,8 @@ class FormEditDialogMixin : public FormEditDialogInterface {
          bool _is_saving = false;
       #endif
 
-      //
-      // For dialogs that use working copies, `form` is a bare pointer to the 
-      // working copy, and `_destination_form` is the "real" loaded form, to 
-      // which we will commit the working copy if the user clicks "OK."
-      //
-      // In other words, `form` is always the thing your dialog is going to 
-      // be writing to, and for working copies, `_destination_form` keeps the 
-      // stub's "real" form data loaded so we can commit to it later.
-      //
-      std::conditional_t<
-         uses_working_copy,
-         dovah::loaded_form_ptr<loaded_form_type>,
-         dummy_type
-      > _destination_form = {};
-      
       // Automate management of the editor ID and record flags for working copies.
-      std::conditional_t<
+      [[no_unique_address]] [[msvc::no_unique_address]] std::conditional_t<
          uses_working_copy,
          working_copy_stub_info_type,
          dummy_type

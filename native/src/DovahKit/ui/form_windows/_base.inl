@@ -17,7 +17,7 @@
 CLASS_TEMPLATE_PARAMS
 void CLASS_NAME::_unload_form_data() {
    if constexpr (uses_working_copy) {
-      this->_destination_form = nullptr;
+      this->_stub_info._destination_form = nullptr;
    } else {
       this->form = nullptr;
    }
@@ -28,8 +28,8 @@ void CLASS_NAME::_load_form_data() {
    if (!this->stub)
       return;
    if constexpr (uses_working_copy) {
-      this->_destination_form = this->stub->load().ptr_cast<loaded_form_type>();
-      assert(this->_destination_form != nullptr);
+      this->_stub_info._destination_form = this->stub->load().ptr_cast<loaded_form_type>();
+      assert(this->_stub_info._destination_form != nullptr);
       if (!this->form) {
          this->form = (loaded_form_type*) this->stub->create_working_copy();
          assert(this->form != nullptr);
