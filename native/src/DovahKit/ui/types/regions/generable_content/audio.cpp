@@ -1,4 +1,5 @@
 #include "./audio.h"
+#include "dovah/form_stub.h"
 #include "dovah/forms/Region.h"
 #include "dovah/forms/Sound.h"
 

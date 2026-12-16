@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include "../../helpers/bitwise.h"
 #include "Form.h"
@@ -35,15 +36,6 @@ namespace dovah::loaded_forms {
          //
          virtual void setup(const file_load_order&) noexcept override;
 
-         inline bool treat_as_power() const noexcept {
-            return this->stub.test_record_flags(form_flag::treat_as_power);
-         }
-         inline void treat_as_power(bool v) noexcept {
-            if (this->is_working_copy)
-               return;
-            this->stub.edit_record_flags(form_flag::treat_as_power, v);
-         }
-         //
       protected:
          virtual void _clone_impl(Form* out) const noexcept override;
          virtual void _save_impl(tes_file_writing::record& record, load_order_interfaces::form_save& intfc) override;

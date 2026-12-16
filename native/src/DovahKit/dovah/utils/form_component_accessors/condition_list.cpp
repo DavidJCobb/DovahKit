@@ -3,6 +3,7 @@
 #include <bitset>
 #include <concepts>
 #include <utility> // std::unreachable
+#include "../../form_stub.h"
 #include "../../forms/_all.h"
 
 namespace {

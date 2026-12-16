@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <optional>
 #include "Form.h"
 #include "_common.h"
 #include "components/bounds.h"

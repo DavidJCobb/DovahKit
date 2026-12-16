@@ -1330,6 +1330,7 @@
     <ClCompile Include="ui\form_windows\weather\WeatherSoundsModel.cpp" />
     <ClCompile Include="ui\form_windows\word_of_power.cpp" />
     <ClCompile Include="ui\form_windows\worldspace.cpp" />
+    <ClCompile Include="ui\form_windows\_impl.cpp" />
     <ClCompile Include="ui\generic\CanvasWidget.cpp" />
     <ClCompile Include="ui\generic\QItemSelectionModelEx.cpp" />
     <ClCompile Include="ui\main_window\object_window\filter_info.cpp" />
@@ -2615,6 +2616,7 @@
     <QtMoc Include="ui\form_windows\reference\ObjectReferenceCollisionLayerPickerModel.h" />
     <ClInclude Include="ui\form_windows\topic_info\TopicInfoResponseVoicesModel.h" />
     <ClInclude Include="ui\form_windows\weapon\WeaponEnchantmentFormFilter.h" />
+    <ClInclude Include="ui\form_windows\_impl.h" />
     <ClInclude Include="ui\main_window\object_window\file_source_requirement.h" />
     <ClInclude Include="ui\main_window\object_window\form_model_item.h" />
     <QtMoc Include="ui\main_window\object_window\form_table_source_model.h" />

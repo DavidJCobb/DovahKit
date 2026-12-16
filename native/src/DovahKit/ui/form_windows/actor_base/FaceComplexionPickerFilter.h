@@ -1,6 +1,7 @@
 #pragma once
 #include <optional>
 #include "dovah/data/sex.h"
+#include "dovah/form_stub.h" // needed for `loaded_form_ptr`
 #include "dovah/forms/Race.h"
 #include "widgets/widget-data/DKCustomFormFilter.h"
 

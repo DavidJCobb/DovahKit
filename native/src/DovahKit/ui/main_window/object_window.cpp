@@ -4,6 +4,7 @@
 #include <QMessageBox>
 #include "dovah/exceptions/form_creation_failed.h"
 #include "dovah/exceptions/form_renumber_failed.h"
+#include "dovah/form_stub.h"
 #include "dovah/forms/Quest.h"
 #include "dovah/load_order_requests/form_creation_request.h"
 #include "dovah/load_order_requests/form_renumber_request.h"

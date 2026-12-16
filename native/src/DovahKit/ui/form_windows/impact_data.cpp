@@ -1,4 +1,5 @@
 #include "./impact_data.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #include "ui/utils/enum_dropdown_configs/detection_loudness.h"
 #include "ui/utils/bind.h"
 #include "ui/utils/item_indices_to_data.h"

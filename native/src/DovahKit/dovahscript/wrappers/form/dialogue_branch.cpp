@@ -1,5 +1,6 @@
 #include "./dialogue_branch.h"
 #include "helpers/lua/error.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #include "dovahscript/core/subsystems/permissions.h"
 #include "dovahscript/core/subsystems/userdata.h"
 

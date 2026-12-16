@@ -1,6 +1,7 @@
 #include "./region_bifurcated_data_test.h"
 #include <QMessageBox>
 
+#include "dovah/form_stub.h"
 #include "dovah/forms/Region.h"
 #include "dovah/forms/Static.h"
 #include "editor/core.h"

@@ -1,4 +1,5 @@
 #include "./StoryManagerFormsModel.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #pragma region Drag and drop
    #include <QByteArray>
    #include <QDataStream>

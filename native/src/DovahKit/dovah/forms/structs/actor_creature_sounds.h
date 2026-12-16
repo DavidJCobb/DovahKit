@@ -1,7 +1,10 @@
 #pragma once
 #include <array>
+#include <cstdint>
+#include <optional>
 #include <vector>
 #include "../_common.h"
+#include "../../bare_form_id_t.h"
 
 namespace dovah {
    namespace loaded_forms {

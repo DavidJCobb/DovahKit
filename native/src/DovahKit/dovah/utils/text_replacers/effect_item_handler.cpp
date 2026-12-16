@@ -2,6 +2,8 @@
 #include <format>
 #include "helpers/string/strieq_ascii.h"
 #include "dovah/data/actor_values.h"
+#include "dovah/files/file_load_order.h"
+#include "dovah/form_stub.h"
 #include "dovah/forms/Global.h"
 #include "dovah/forms/MagicEffect.h"
 

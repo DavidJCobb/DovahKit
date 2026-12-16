@@ -1,5 +1,6 @@
 #include "./QuestTabScenes.h"
 #include <array>
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #include "dovah/form_stubs/helpers/for_each_quest_scene.h"
 #include "dovah/form_stubs/helpers/get_unique_outbound_use.h"
 #include "dovah/forms/Scene.h"

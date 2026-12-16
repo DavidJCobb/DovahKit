@@ -1,5 +1,6 @@
 #include "./update_location_content.h"
 #include "../data/hardcoded_form_ids.h"
+#include "../files/file_load_order.h"
 #include "../form_stubs/helpers/for_each_child_form.h"
 #include "../form_stubs/helpers/get_assigned_location.h"
 #include "../form_stubs/helpers/get_base_form.h"

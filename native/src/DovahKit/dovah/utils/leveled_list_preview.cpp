@@ -1,9 +1,11 @@
 #include "./leveled_list_preview.h"
 #include <ctime>
 #include <cstdlib>
+#include "../files/file_load_order.h"
 #include "../forms/components/leveled_list.h"
 #include "../forms/_component_access.h"
 #include "../forms/Global.h"
+#include "../form_stub.h"
 
 namespace dovah {
    bool leveled_list_preview::_check_chance_none(const _component_type& subject) const {

@@ -1,5 +1,6 @@
 #pragma once
 #include "./_base.h"
+#include "./_impl.h"
 #include <cassert>
 #include <QDialog>
 #include <QMetaMethod> // for wildcard QObject::disconnect
@@ -38,19 +39,6 @@ void CLASS_NAME::_load_form_data() {
       this->form = this->stub->load().ptr_cast<loaded_form_type>();
       assert(this->form != nullptr);
    }
-}
-
-CLASS_TEMPLATE_PARAMS
-bool CLASS_NAME::_check_form_is_mutable() const {
-   if (!this->stub)
-      return false;
-   if (this->stub->formID != 0)
-      return true;
-   if (dovah::form_type_info::lookup(this->stub->form_type).flags & dovah::form_type_info::flag::is_singleton)
-      return true;
-   if (this->stub->get_owning_load_order().is_defined_in_active_file(*this->stub))
-      return true;
-   return false;
 }
 
 #pragma region Accessors
@@ -140,10 +128,10 @@ void CLASS_NAME::initialize(this auto&& self, dovah::form_stub& stub) {
          self._form_is_mutable = false;
       });
    }
-   
+
+   auto& editor = DovahKitCore::get();
+
    #pragma region Handle editor events
-   {
-      auto& editor = DovahKitCore::get();
       QObject::connect(&editor, &DovahKitCore::dataAbandonImminent, dialog, [&self, dialog]() {
          self._unload_form_data();
          self.stub = nullptr;
@@ -170,17 +158,6 @@ void CLASS_NAME::initialize(this auto&& self, dovah::form_stub& stub) {
       };
       QObject::connect(&editor, &DovahKitCore::dataSaveComplete, dialog, _reload);
       QObject::connect(&editor, &DovahKitCore::dataSaveFailed,   dialog, _reload);
-
-      self._form_is_mutable = self._check_form_is_mutable();
-      self.ui.buttonOK->setEnabled(self._form_is_mutable);
-      //
-      QObject::connect(&editor, &DovahKitCore::formRenumbered, dialog, [&self, dialog](dovah::form_stub* stub) {
-         if (stub != self.stub)
-            return;
-         self._form_is_mutable = self._check_form_is_mutable();
-         self.ui.buttonOK->setEnabled(self._form_is_mutable);
-      });
-   }
    #pragma endregion
    
    #pragma region UI boilerplate
@@ -188,6 +165,16 @@ void CLASS_NAME::initialize(this auto&& self, dovah::form_stub& stub) {
       
       QObject::connect(self.ui.buttonCancel, &QPushButton::clicked, dialog, &QDialog::reject);
       QObject::connect(self.ui.buttonOK,     &QPushButton::clicked, dialog, &QDialog::accept);
+      
+      QObject::connect(&editor, &DovahKitCore::formRenumbered, dialog, [&self, dialog](dovah::form_stub* stub) {
+         if (stub != self.stub)
+            return;
+         self._form_is_mutable = FormEditDialog_impl::is_form_mutable(self.stub);
+         self.ui.buttonOK->setEnabled(self._form_is_mutable);
+      });
+      //
+      self._form_is_mutable = FormEditDialog_impl::is_form_mutable(self.stub);
+      self.ui.buttonOK->setEnabled(self._form_is_mutable);
    #pragma endregion
 }
 

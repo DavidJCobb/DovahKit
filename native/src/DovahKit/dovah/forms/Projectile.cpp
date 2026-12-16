@@ -1,5 +1,6 @@
 #include "Projectile.h"
 #include "_common_cpp.h"
+#include "../files/file_load_order.h"
 
 namespace dovah::loaded_forms {
    void Projectile::load(tes_record_reader& record, load_order_interfaces::form_load& intfc) {

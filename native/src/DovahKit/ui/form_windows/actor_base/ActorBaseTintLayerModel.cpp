@@ -1,5 +1,6 @@
 #include "./ActorBaseTintLayerModel.h"
 #include <QBrush>
+#include "dovah/form_stub.h"
 #include "dovah/forms/ActorBase.h"
 #include "dovah/forms/Color.h"
 #include "dovah/forms/Race.h"

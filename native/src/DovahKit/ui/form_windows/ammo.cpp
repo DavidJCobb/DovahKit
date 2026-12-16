@@ -1,5 +1,6 @@
 #include "./ammo.h"
 #include <limits>
+#include "dovah/data/game.h"
 #include "editor/subsystems/game_localized_strings/core.h"
 #include "editor/core.h"
 #include "ui/utils/bind.h"

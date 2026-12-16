@@ -52,8 +52,8 @@ namespace dovah {
          public:
             struct use_info_builder {
                struct stage {
-                  bare_form_id_t debris    = 0;
-                  bare_form_id_t explosion = 0;
+                  form_id_t debris    = 0;
+                  form_id_t explosion = 0;
                };
 
                use_info_builder(form_stub_use_info_builder& owner) : owner(owner) {}

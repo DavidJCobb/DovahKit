@@ -1,5 +1,6 @@
 #include "./FormSubdialogSceneProperties.h"
 #include <cassert>
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #include "dovah/forms/components/papyrus/fragment_data/scene_fragment_data.h"
 #include "dovah/forms/Scene.h"
 

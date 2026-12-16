@@ -1,14 +1,15 @@
-#include "directional_material.h"
-#include "../../../../helpers/lua/error.h"
+#include "./directional_material.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
+#include "helpers/lua/error.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
-#include "../../../core/subsystems/permissions.h"
-#include "../../../core/subsystems/userdata.h"
-#include "../../../pull_native_object.h"
-#include "../../../push_native_object.h"
-#include "../../../wrapper.h"
+#include "dovahscript/core/subsystems/permissions.h"
+#include "dovahscript/core/subsystems/userdata.h"
+#include "dovahscript/pull_native_object.h"
+#include "dovahscript/push_native_object.h"
+#include "dovahscript/wrapper.h"
 
-#include "../../../../dovah/forms/Static.h"
+#include "dovah/forms/Static.h"
 
 namespace {
    using namespace dovahscript;

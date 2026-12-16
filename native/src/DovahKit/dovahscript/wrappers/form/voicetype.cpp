@@ -1,11 +1,12 @@
-#include "voicetype.h"
-#include "../../../helpers/lua/error.h"
+#include "./voicetype.h"
+#include "helpers/lua/error.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
-#include "../../core/subsystems/permissions.h"
-#include "../../core/subsystems/userdata.h"
-#include "../../wrapper.h"
+#include "dovahscript/core/subsystems/permissions.h"
+#include "dovahscript/core/subsystems/userdata.h"
+#include "dovahscript/wrapper.h"
 
-#include "../../../dovah/forms/Voicetype.h"
+#include "dovah/forms/Voicetype.h"
 
 namespace {
    using namespace dovahscript;

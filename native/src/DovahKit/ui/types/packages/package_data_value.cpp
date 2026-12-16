@@ -1,4 +1,5 @@
 #include "./package_data_value.h"
+#include <cassert>
 #include "dovah/forms/structs/custom_packages/package_data/_all.h"
 
 namespace {

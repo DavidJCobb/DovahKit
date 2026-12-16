@@ -2,6 +2,7 @@
 #include <QGroupBox>
 #include <QDoubleSpinBox>
 #include "dovah/data/hardcoded_form_ids.h"
+#include "dovah/form_stub.h"
 #include "dovah/forms/components/extra_data/types/w/water_current_zone_data.h"
 #include "dovah/forms/components/extra_data/types/w/water_data.h"
 #include "dovah/forms/ObjectReference.h"

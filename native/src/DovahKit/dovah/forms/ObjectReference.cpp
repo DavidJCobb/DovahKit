@@ -3,6 +3,7 @@
 #include "_common_cpp.h"
 #include "../data/spaces/interior_cell_max_sane_bounds.h"
 #include "../data/hardcoded_form_ids.h"
+#include "../files/file_load_order.h"
 #include "../form_stubs/helpers/get_worldspace_cell_by_grid.h"
 #include "components/extra_data/types/a/action.h"
 #include "components/extra_data/types/e/enable_state_parent.h"

@@ -1,4 +1,5 @@
 #include "./FormSubdialogQuestLocAlias.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #include "dovah/data/story_manager.h"
 #include "dovah/forms/components/papyrus/attached_script.h"
 #include "dovah/forms/Quest.h"

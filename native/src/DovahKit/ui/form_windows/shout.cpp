@@ -18,7 +18,7 @@ void FormDialogShout::_load_impl() {
    
    this->ui.editorID->setText(QString::fromStdString(this->stub->get_editor_id()));
    this->ui.name->setText(gls.convert_localized_string(this->form->name));
-   this->ui.treatAsPower->setChecked(this->form->treat_as_power());
+   this->ui.treatAsPower->setChecked(this->test_record_flags(loaded_form_type::form_flag::treat_as_power));
    this->ui.menuDisplayObject->setFormStub(this->form->menu_display_object.get_form_stub());
    this->ui.description->setPlainText(this->form->description.c_str());
    this->ui.word0->load();
@@ -30,7 +30,7 @@ void FormDialogShout::_save_impl() {
    
    this->stub->editorID = this->ui.editorID->text().toStdString();
    gls.assign_localized_string(this->form->name, this->ui.name->text());
-   this->form->treat_as_power(this->ui.treatAsPower->isChecked());
+   this->edit_record_flags(loaded_form_type::form_flag::treat_as_power, this->ui.treatAsPower->isChecked());
    this->write_form_ref(this->form->menu_display_object, this->ui.menuDisplayObject->formStub());
    this->form->description = this->ui.description->toPlainText().toStdString();
    this->ui.word0->save();

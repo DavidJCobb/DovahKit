@@ -1,4 +1,5 @@
 #include "./weather_collection.h"
+#include "dovah/form_stub.h"
 #include "dovah/forms/Region.h"
 
 namespace ui::types::regions::generable_content {

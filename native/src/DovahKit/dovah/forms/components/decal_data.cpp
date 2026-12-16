@@ -1,4 +1,5 @@
 #include "decal_data.h"
+#include "../_common_cpp.h"
 
 namespace dovah::loaded_forms::components {
    void decal_data::load(tes_subrecord_reader& subrecord, load_order_interfaces::form_load& intfc) {

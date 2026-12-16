@@ -2,6 +2,7 @@
 #include "_common_cpp.h"
 
 #include "../data/game_settings.h"
+#include "../files/file_load_order.h"
 namespace {
    unsigned int _default_voice_points(const dovah::file_load_order& lo) {
       const std::string setting_name("iVoicePointsDefault");

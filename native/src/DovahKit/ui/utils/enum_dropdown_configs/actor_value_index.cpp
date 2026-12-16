@@ -1,4 +1,5 @@
 #include "./actor_value_index.h"
+#include "dovah/form_stub.h"
 #include "dovah/forms/ActorValueInfo.h"
 #include "editor/core.h"
 #include "editor/subsystems/game_localized_strings/core.h"

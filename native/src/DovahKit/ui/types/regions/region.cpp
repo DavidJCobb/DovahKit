@@ -1,4 +1,6 @@
 #include "./region.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
+#include "dovah/form_stub.h"
 #include "dovah/forms/Region.h"
 #include "editor/core.h"
 

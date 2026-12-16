@@ -1,12 +1,10 @@
 #pragma once
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
+#include "../../form_stub.h" // needed for loaded_form_ptr
 #include "../../forms/MagicEffect.h"
-
-namespace dovah {
-   class form_stub;
-}
 
 namespace dovah::text_replacers {
    class effect_item_handler {

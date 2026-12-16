@@ -1,5 +1,6 @@
 #include "./object_collection.h"
 #include "dovah/data/bound_object_form_types.h"
+#include "dovah/form_stub.h"
 #include "dovah/forms/Region.h"
 
 namespace ui::types::regions::generable_content {

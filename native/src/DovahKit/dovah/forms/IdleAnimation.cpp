@@ -1,5 +1,6 @@
 #include "IdleAnimation.h"
 #include "_common_cpp.h"
+#include "../files/file_load_order.h"
 
 #include "../notices/form_load_warnings/by_form_type/idle/event_name_too_long.h"
 #include "../notices/form_load_warnings/by_form_type/idle/filename_too_long.h"

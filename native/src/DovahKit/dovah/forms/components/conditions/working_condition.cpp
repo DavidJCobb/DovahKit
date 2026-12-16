@@ -2,6 +2,7 @@
 #include <cassert>
 #include <stdexcept>
 #include "../../../data/conditions/all_function_info.h"
+#include "../../../form_stub.h"
 #include "../conditions.h"
 
 namespace dovah::loaded_forms::components::conditions {

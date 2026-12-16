@@ -10,6 +10,7 @@
 #if !defined(QT_PLUGIN)
    #include "dovah/data/all_carryable_form_types.h"
    #include "dovah/data/all_item_form_types.h"
+   #include "dovah/form_stub.h"
    #include "dovah/forms/components/leveled_list.h"
    #include "dovah/forms/LeveledItem.h"
    #include "dovah/utils/leveled_list_preview.h"

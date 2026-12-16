@@ -5,6 +5,7 @@
 #include "helpers/qt/strings.h"
 #include "helpers/vectors/move_item_within.h"
 #include "dovah/data/dialogue/topic_subtype.h"
+#include "dovah/form_stub.h"
 #include "dovah/forms/structs/custom_packages/package_data_declaration_map.h"
 #include "dovah/forms/structs/custom_packages/package_data_value_map.h"
 #include "dovah/forms/Quest.h"

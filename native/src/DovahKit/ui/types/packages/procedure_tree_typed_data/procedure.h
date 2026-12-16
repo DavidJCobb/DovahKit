@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <optional>
 #include <vector>
 #include "dovah/data/packages/procedure_type.h"
 #include "dovah/forms/structs/custom_packages/package_flag_overrides.h"

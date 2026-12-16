@@ -7,6 +7,7 @@
 
 #include "dovah/data/papyrus/helpers/name_equals.h"
 #include "dovah/data/papyrus/native_classes.h"
+#include "dovah/form_stub.h"
 #include "dovah/form_types.h"
 
 #include "editor/core.h"

@@ -7,6 +7,7 @@
 #include <QTreeView>
 #include <QSpinBox>
 #include "helpers/bound_mem_fn.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #include "widgets/DKColorPickerButton.h"
 #include "ui/model_utils/ViewEventFilter_RemoveRowOnDelKey.h"
 #include "ui/utils/set_custom_context_menu.h"

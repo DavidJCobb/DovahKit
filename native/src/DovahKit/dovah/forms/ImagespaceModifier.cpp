@@ -1,6 +1,7 @@
 #include "ImagespaceModifier.h"
 #include "_common_cpp.h"
 #include <array>
+#include "../files/file_load_order.h"
 
 #include "../notices/form_load_warnings/by_form_type/imagespace_modifier/keyframe_position_out_of_range.h"
 #include "../notices/form_load_warnings/by_form_type/imagespace_modifier/not_enough_keyframes.h"

@@ -1,4 +1,5 @@
 #include "./world_max_height_data.h"
+#include "../_common_cpp.h"
 
 namespace dovah::loaded_forms::structs {
    void world_max_height_data::load(tes_subrecord_reader& subrecord, load_order_interfaces::form_load& intfc) {

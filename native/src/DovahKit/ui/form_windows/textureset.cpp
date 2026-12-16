@@ -1,5 +1,6 @@
 #include "./textureset.h"
 #include "helpers/bitwise.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #include "editor/asset_manager/asset_manager.h"
 
 namespace {

@@ -1,4 +1,7 @@
 #include "./magic_effect_list_item_cost_calculator.h"
+#include "../data/game_settings.h"
+#include "../files/file_load_order.h"
+#include "../form_stub.h"
 #include "../forms/MagicEffect.h"
 
 namespace dovah {

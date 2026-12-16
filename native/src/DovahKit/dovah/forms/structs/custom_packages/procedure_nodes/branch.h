@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <vector>
 #include "../../../_common.h"
 #include "../../../../data/packages/procedure_tree_branch_type.h"

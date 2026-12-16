@@ -34,22 +34,8 @@ namespace dovah::loaded_forms::structs {
 
             public:
                constexpr form_stub* get_owner() const { return this->_owner.get_form_stub(); }
-               constexpr form_stub* get_global() const {
-                  const auto* stub = this->get_owner();
-                  if (!stub)
-                     return nullptr;
-                  if (stub->form_type != form_type::actor_base)
-                     return nullptr;
-                  return std::get<actor_owner_data>(this->_condition).global.get_form_stub();
-               }
-               constexpr int32_t get_rank() const {
-                  const auto* stub = this->get_owner();
-                  if (!stub)
-                     return -1;
-                  if (stub->form_type != form_type::faction)
-                     return -1;
-                  return std::get<faction_owner_data>(this->_condition).rank;
-               }
+               form_stub* get_global() const;
+               int32_t get_rank() const;
 
                void set_owner(loaded_forms::Form& my_containing_form, form_stub*);
                void set_global(loaded_forms::Form& my_containing_form, form_stub*); // Does nothing if the current owner is not an ActorBase.

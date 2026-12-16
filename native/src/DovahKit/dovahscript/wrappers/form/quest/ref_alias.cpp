@@ -1,5 +1,6 @@
 #include "./ref_alias.h"
 #include "helpers/lua/error.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "dovahscript/core/subsystems/permissions.h"

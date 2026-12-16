@@ -2,6 +2,7 @@
 #include <QInputDialog>
 #include <QKeyEvent>
 #include <QMessageBox>
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #include "dovah/exceptions/form_creation_failed.h"
 #include "dovah/forms/IdleAnimation.h"
 #include "dovah/form_stub.h"

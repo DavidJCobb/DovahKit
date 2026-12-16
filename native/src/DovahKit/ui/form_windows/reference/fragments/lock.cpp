@@ -2,7 +2,9 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QGroupBox>
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #include "widgets/DKFormPicker.h"
+#include "dovah/form_stub.h"
 #include "dovah/forms/components/extra_data/types/l/lock.h"
 #include "dovah/forms/ObjectReference.h"
 

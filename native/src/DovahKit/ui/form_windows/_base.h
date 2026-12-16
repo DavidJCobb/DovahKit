@@ -4,6 +4,7 @@
 #include <type_traits>
 #include <QDialog>
 #include "dovah/forms/components/extra_data.h"
+#include "dovah/form_stub.h" // cannot forward-declare; we need `loaded_form_ptr`
 #include "dovah/form_types.h"
 
 namespace dovah {
@@ -91,7 +92,6 @@ class FormEditDialogMixin : public FormEditDialogInterface {
       
       void _unload_form_data();
       void _load_form_data();
-      bool _check_form_is_mutable() const;
       
    public:
       ~FormEditDialogMixin();

@@ -1,4 +1,5 @@
 #include "./QuestAliasesModel.h"
+#include "dovah/form_stub.h"
 #include "dovah/form_stubs/helpers/get_base_form.h"
 #include "dovah/forms/Quest.h"
 #include "dovah/utils/story_event_member_id.h"

@@ -10,6 +10,7 @@
 #include "ui/utils/typical_tableview_config.h"
 #include "./weather/WeatherSoundsModel.h"
 
+#include "dovah/files/file_load_order.h" // dovah::loaded_game_setting
 namespace {
    float _get_float_game_setting(const std::string_view name) {
       auto& editor = DovahKitCore::get();

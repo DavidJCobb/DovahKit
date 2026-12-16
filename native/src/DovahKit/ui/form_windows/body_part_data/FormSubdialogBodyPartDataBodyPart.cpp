@@ -1,6 +1,7 @@
 #include "./FormSubdialogBodyPartDataBodyPart.h"
 #include "dovah/data/actor_values.h"
 #include "dovah/data/limbs.h"
+#include "dovah/form_stub.h"
 #include "editor/core.h"
 #include "editor/localize/limb.h"
 #include "editor/subsystems/game_localized_strings/core.h"

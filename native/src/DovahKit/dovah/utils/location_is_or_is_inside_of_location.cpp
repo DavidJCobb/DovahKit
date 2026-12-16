@@ -1,5 +1,6 @@
 #include "./location_is_or_is_inside_of_location.h"
 #include <vector>
+#include "../form_stub.h"
 #include "../forms/Location.h"
 
 namespace dovah::utils {

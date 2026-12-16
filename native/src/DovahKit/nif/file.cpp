@@ -17,6 +17,7 @@
 #include "blocks/NiGeometryData.h"
 //
 #include "dovah/data/hardcoded_form_ids.h" // for NullTextureSet form ID
+#include "dovah/form_stub.h"
 #include "dovah/forms/components/model.h"
 #include "dovah/forms/TextureSet.h"
 

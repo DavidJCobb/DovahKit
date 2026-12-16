@@ -1,4 +1,5 @@
 #include "./update_large_ref_index.h"
+#include "../files/file_load_order.h"
 #include "../forms/_component_access.h" // to get OBND from base form
 #include "../forms/MovableStatic.h"
 #include "../forms/ObjectReference.h"

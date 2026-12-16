@@ -2,6 +2,7 @@
 #include <QInputDialog>
 #include <QMessageBox>
 
+#include "dovah/form_stub.h"
 #include "dovah/forms/ImagespaceModifier.h"
 #include "editor/helpers/form_identifiers_to_string.h"
 #include "editor/core.h"

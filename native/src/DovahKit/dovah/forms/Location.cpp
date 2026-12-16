@@ -1,6 +1,7 @@
 #include "./Location.h"
 #include "./_common_cpp.h"
-#include "../../helpers/vector.h"
+#include "helpers/vector.h"
+#include "../files/file_load_order.h"
 
 #include "../notices/form_load_warnings/by_form_type/location/base_record_should_not_have_content_removals.h"
 #include "../notices/form_load_warnings/by_form_type/location/record_and_contents_subrecord_not_equally_based.h"

@@ -1,19 +1,20 @@
-#include "cell.h"
-#include "../../../helpers/lua/error.h"
-#include "../../core/subsystems/permissions.h"
-#include "../../core/subsystems/userdata.h"
+#include "./cell.h"
+#include "helpers/lua/error.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
+#include "dovahscript/core/subsystems/permissions.h"
+#include "dovahscript/core/subsystems/userdata.h"
 
-#include "../../wrapper.h"
+#include "dovahscript/wrapper.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
-#include "../../core/classes.h"
-#include "../../core/collections.h"
-#include "../../push_native_object.h"
-#include "../../lua_libraries/form_types.h"
+#include "dovahscript/core/classes.h"
+#include "dovahscript/core/collections.h"
+#include "dovahscript/push_native_object.h"
+#include "dovahscript/lua_libraries/form_types.h"
 
-#include "../../../dovah/forms/Cell.h"
-#include "../../../dovah/form_stubs/helpers/for_each_child_form.h"
-#include "../../../dovah/form_stubs/helpers/get_cell_landscape.h"
-#include "cell/grid_coords.h"
+#include "dovah/forms/Cell.h"
+#include "dovah/form_stubs/helpers/for_each_child_form.h"
+#include "dovah/form_stubs/helpers/get_cell_landscape.h"
+#include "./cell/grid_coords.h"
 
 //
 // MISSING APIS:

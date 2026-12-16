@@ -4485,6 +4485,9 @@
     <ClCompile Include="dovahscript\api_helpers\fail_if_form_cannot_be_used.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ui\form_windows\_impl.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="helpers\files.h">
@@ -11166,6 +11169,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="dovahscript\api_helpers\fail_if_form_cannot_be_used.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\form_windows\_impl.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

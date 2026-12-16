@@ -1,5 +1,7 @@
 #include "./auto_door_envelopes_teleport_marker.h"
 #include "../data/game_settings.h"
+#include "../files/file_load_order.h"
+#include "../form_stub.h"
 #include "../forms/components/extra_data/types/t/teleport.h"
 #include "../form_stubs/helpers/get_base_form.h"
 #include "../forms/Door.h"

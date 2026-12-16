@@ -1,6 +1,7 @@
 #include "./compute_classed_stat_points.h"
 #include <algorithm>
 #include <string_view>
+#include "../files/file_load_order.h"
 #include "../forms/Class.h"
 #include "../forms/Race.h"
 

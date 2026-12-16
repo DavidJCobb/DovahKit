@@ -1,11 +1,12 @@
-#include "texture_set.h"
+#include "./texture_set.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
-#include "../../core/subsystems/permissions.h"
-#include "../../core/subsystems/userdata.h"
-#include "../../wrapper.h"
+#include "dovahscript/core/subsystems/permissions.h"
+#include "dovahscript/core/subsystems/userdata.h"
+#include "dovahscript/wrapper.h"
 
-#include "../../../dovah/forms/TextureSet.h"
-#include "texture_set/path_list.h"
+#include "dovah/forms/TextureSet.h"
+#include "./texture_set/path_list.h"
 
 //
 // MISSING APIS:

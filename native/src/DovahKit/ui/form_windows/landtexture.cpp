@@ -1,6 +1,7 @@
 #include "./landtexture.h"
 #include "dovah/data/game.h"
 #include "helpers/bitwise.h"
+#include "helpers/miscellaneous.h" // cobb::edit_bit
 
 FormDialogLandTexture::FormDialogLandTexture(dovah::form_stub& stub, QWidget* parent) : QDialog(parent) {
    initialize(stub);
