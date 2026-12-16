@@ -1,6 +1,7 @@
 #include "word.h"
 #include "../../../../helpers/lua/error.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
+#include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "../../../core/subsystems/permissions.h"
 #include "../../../core/subsystems/userdata.h"
 #include "../../../core/classes.h"
@@ -64,6 +65,7 @@ namespace {
          api_helpers::fail_if_form_cannot_be_edited(L, self.stub);
          auto* word  = _unwrap(self);
          auto* value = pull_form_stub_argument(L, 2, dovah::form_type::word_of_power);
+         api_helpers::fail_if_form_cannot_be_used(L, value);
          if (!word)
             return 0;
          self.before_edit();
@@ -78,6 +80,7 @@ namespace {
          api_helpers::fail_if_form_cannot_be_edited(L, self.stub);
          auto* word  = _unwrap(self);
          auto* value = pull_form_stub_argument(L, 2, dovah::form_type::spell);
+         api_helpers::fail_if_form_cannot_be_used(L, value);
          if (!word)
             return 0;
          self.before_edit();

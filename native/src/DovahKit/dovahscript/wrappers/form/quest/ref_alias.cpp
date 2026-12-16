@@ -1,6 +1,7 @@
 #include "./ref_alias.h"
 #include "helpers/lua/error.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
+#include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "dovahscript/core/subsystems/permissions.h"
 #include "dovahscript/core/subsystems/userdata.h"
 #include "dovahscript/core/classes.h"
@@ -203,12 +204,14 @@ namespace {
                   cobb::lua::argcheck(L, !!loaded_actor, 2, "aliases can only fill from actor bases for unique actors");
                   cobb::lua::argcheck(L, !!(loaded_actor->actor_flags & dovah::loaded_forms::ActorBase::actor_flag::unique), 2, "aliases can only fill from actor bases for unique actors");
                }
+               api_helpers::fail_if_form_cannot_be_used(L, stub);
                self.before_edit();
                _get_or_emplace_fill_params<alias_fill_params::ref::unique_actor>(self, L, *alias).actor_base.set(quest, stub);
                self.after_edit();
                return 0;
             }
             if (dovah::form_type_is_reference(stub->form_type)) {
+               api_helpers::fail_if_form_cannot_be_used(L, stub);
                self.before_edit();
                _get_or_emplace_fill_params<alias_fill_params::ref::preassigned>(self, L, *alias).ref.set(quest, stub);
                self.after_edit();

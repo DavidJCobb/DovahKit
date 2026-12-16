@@ -1,6 +1,8 @@
 #include "./can_ever_be_edited.h"
 #include "../../data/hardcoded_form_ids.h"
+#include "../../files/file_load_order.h"
 #include "../../form_stub.h"
+#include "../../form_types.h"
 
 namespace dovah::form_stub_helpers {
    extern bool can_ever_be_edited(const form_stub& stub) {
@@ -22,6 +24,18 @@ namespace dovah::form_stub_helpers {
       //
       if (stub.formID == hardcoded_form_ids::PlayerRef)
          return false;
+
+      if (stub.formID == 0) {
+         //
+         // ID-zero forms can only be edited by the active file if they are singleton 
+         // forms, or if they were originally defined in the active file. Non-singleton 
+         // ID-zero forms can't be overridden.
+         //
+         bool is_singleton = form_type_info::lookup(stub.form_type).flags & form_type_info::flag::is_singleton;
+         if (!is_singleton)
+            if (!stub.get_owning_load_order().is_defined_in_active_file(stub))
+               return false;
+      }
 
       return true;
    }

@@ -152,6 +152,7 @@
     <ClCompile Include="dovahscript\api_helpers\conditions\push_pull_parameter_type_override.cpp" />
     <ClCompile Include="dovahscript\api_helpers\conditions\push_pull_run_on.cpp" />
     <ClCompile Include="dovahscript\api_helpers\fail_if_form_cannot_be_edited.cpp" />
+    <ClCompile Include="dovahscript\api_helpers\fail_if_form_cannot_be_used.cpp" />
     <ClCompile Include="dovahscript\api_helpers\native_lists\impl\metamethods.cpp" />
     <ClCompile Include="dovahscript\wrappers\form\actor.cpp" />
     <ClCompile Include="dovahscript\wrappers\form\dialogue_branch.cpp" />
@@ -1660,6 +1661,7 @@
     <ClInclude Include="dovahscript\api_helpers\conditions\push_pull_run_on.h" />
     <ClInclude Include="dovahscript\api_helpers\conditions\_types.h" />
     <ClInclude Include="dovahscript\api_helpers\fail_if_form_cannot_be_edited.h" />
+    <ClInclude Include="dovahscript\api_helpers\fail_if_form_cannot_be_used.h" />
     <ClInclude Include="dovahscript\api_helpers\fail_table_if_expandos.h" />
     <ClInclude Include="dovahscript\api_helpers\native_lists\clear.h" />
     <ClInclude Include="dovahscript\api_helpers\native_lists\common\pull_collection.h" />
@@ -4450,8 +4452,6 @@
     <Text Include="dovah\_docs\singleton forms.txt" />
     <Text Include="dovah\_docs\threading.txt" />
     <Text Include="dovah\_docs\topic infos%27 placement in topics%27 info lists.txt" />
-    <Text Include="dovah\_docs\use info build process - extra data.txt" />
-    <Text Include="dovah\_docs\use info build process.txt" />
     <Text Include="editor\scripting\_docs\abstract.txt" />
     <Text Include="editor\scripting\_docs\case studies.txt" />
     <Text Include="editor\scripting\_docs\lua-managed resources.txt" />
@@ -4598,6 +4598,18 @@
     </None>
     <None Include="dovah\_docs\game engine TLS layout.md" />
     <None Include="dovah\_docs\large references.md">
+      <SubType>
+      </SubType>
+    </None>
+    <None Include="dovah\_docs\use info\building use info for a form type.md">
+      <SubType>
+      </SubType>
+    </None>
+    <None Include="dovah\_docs\use info\building use info for extra data.md">
+      <SubType>
+      </SubType>
+    </None>
+    <None Include="dovah\_docs\use info\overall process.md">
       <SubType>
       </SubType>
     </None>

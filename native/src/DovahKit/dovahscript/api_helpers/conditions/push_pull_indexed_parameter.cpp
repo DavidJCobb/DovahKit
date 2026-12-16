@@ -2,6 +2,7 @@
 #include "lua.h"
 #include "dovah/data/conditions/parameter_typeinfo.h"
 #include "dovah/forms/Quest.h"
+#include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "dovahscript/push_native_object.h"
 #include "dovahscript/wrappers/form/quest/alias.h"
 #include "dovahscript/wrappers/form/form.h"
@@ -88,6 +89,7 @@ namespace dovahscript::api_helpers::conditions {
                if (stub && typeinfo && !typeinfo->allows_form_type(stub->form_type)) {
                   return std::unexpected("invalid form type for this parameter");
                }
+               api_helpers::fail_if_form_cannot_be_used(L, stub);
                param.emplace<dovah::form_stub*>(stub);
             }
             break;

@@ -1,6 +1,7 @@
 #include "./ref_alias_fill_params_at_location.h"
 #include <array>
 #include "helpers/lua/error.h"
+#include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "dovahscript/core/classes.h"
 #include "dovahscript/pull_native_object.h"
 #include "dovahscript/push_native_object.h"
@@ -66,6 +67,7 @@ constexpr const auto members = std::array{
             auto* value = pull_form_stub_argument(L, stack_pos);
             if (value && value->form_type != dovah::form_type::location_ref_type)
                cobb::lua::argerror(L, stack_pos, "form is not a location ref type");
+            api_helpers::fail_if_form_cannot_be_used(L, value);
          },
          .silently = [](const wrappers::quest_alias::wrapped_type& alias, lua_State* L, int stack_pos) {
             stack_pos = lua_absindex(L, stack_pos);

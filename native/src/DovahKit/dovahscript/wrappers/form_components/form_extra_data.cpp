@@ -3,6 +3,7 @@
 #include <type_traits>
 #include "helpers/lua/error.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
+#include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "dovahscript/core/subsystems/permissions.h"
 #include "dovahscript/core/subsystems/userdata.h"
 #include "dovahscript/core/classes.h"
@@ -297,6 +298,7 @@ namespace {
             }
             auto* value = pull_form_stub_argument(L, 2);
             luaL_argcheck(L, !!value, 2, "nil or form expected");
+            api_helpers::fail_if_form_cannot_be_used(L, value);
 
             if constexpr (ExtraData::allowed_form_types.size()) {
                bool valid = false;

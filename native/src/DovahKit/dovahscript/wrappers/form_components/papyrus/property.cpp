@@ -2,6 +2,7 @@
 #include <variant>
 #include "helpers/lua/error.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
+#include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "dovahscript/core/subsystems/permissions.h"
 #include "dovahscript/core/subsystems/userdata.h"
 #include "dovahscript/core/classes.h"
@@ -403,6 +404,7 @@ namespace {
                if (auto form_opt = _pull_form(L, 2); form_opt.has_value()) {
                   auto* stub = form_opt.value();
                   cobb::lua::argcheck(L, !!stub, 2, "the provided value is a zombie form wrapper");
+                  api_helpers::fail_if_form_cannot_be_used(L, stub);
                   auto& dst = value.emplace<property_object_value>();
                   dst.form.unmanaged_set(stub);
                   break;
@@ -437,6 +439,9 @@ namespace {
                   switch (info.type) {
                      case property_type::array_of_object:
                         value = unpack_array<property_object_value>(L, 2, info);
+                        for (auto& use : std::get<std::vector<property_object_value>>(value)) {
+                           api_helpers::fail_if_form_cannot_be_used(L, use.form.get_form_stub());
+                        }
                         break;
                      case property_type::array_of_boolean:
                         value = unpack_array<bool>(L, 2, info);

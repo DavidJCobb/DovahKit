@@ -2,6 +2,7 @@
 #include "../../../helpers/lua/error.h"
 #include "../../../helpers/lua/istablelike.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
+#include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "../../core/subsystems/permissions.h"
 #include "../../core/subsystems/userdata.h"
 #include "../../pull_native_object.h"
@@ -79,6 +80,7 @@ namespace {
                   auto* mato = wrapper_from_stack<wrappers::form>(L, 3);
                   cobb::lua::argcheck(L, mato != nullptr, 2, "arg.material_object must be a material object form");
                   mato->error_if_wrong_form_type(L, 2, dovah::form_type::material_object, true);
+                  api_helpers::fail_if_form_cannot_be_used(L, mato->stub);
                   mat_form = mato->stub;
                }
                //

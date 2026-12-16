@@ -55,6 +55,8 @@ namespace dovahscript::api_helpers::subobject_property_helpers {
                }
                return "value must be a form of the correct type"; // TODO: print required type name
             }
+            if (w->stub->formID == 0)
+               return "forms with ID zero cannot be used by other forms";
             return {};
          }
 

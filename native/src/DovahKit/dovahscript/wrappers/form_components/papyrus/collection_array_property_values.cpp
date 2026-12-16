@@ -3,6 +3,7 @@
 #include "helpers/lua/warning.h"
 #include "helpers/type_traits/is_std_vector.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
+#include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "dovahscript/core/subsystems/permissions.h"
 #include "dovahscript/core/subsystems/userdata.h"
 #include "dovahscript/core/classes.h"
@@ -92,6 +93,7 @@ namespace {
                   if (!w->stub)
                      cobb::lua::argerror(L, pos_value, "provided value is a zombie object");
                   cobb::lua::argcheck(L, !array_of_form, pos_value, "cannot insert a form into an array of quest aliases");
+                  api_helpers::fail_if_form_cannot_be_used(L, w->stub);
                } else {
                   if (array_of_alias)
                      cobb::lua::argerror(L, pos_value, "quest alias expected");

@@ -4482,6 +4482,9 @@
     <ClCompile Include="ui\main_window\_debug_hooks\mega_tests\mass_itm_cells_in_world.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="dovahscript\api_helpers\fail_if_form_cannot_be_used.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="helpers\files.h">
@@ -11162,6 +11165,9 @@
     <ClInclude Include="dovah\use_info\outbound_build_context.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="dovahscript\api_helpers\fail_if_form_cannot_be_used.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <QtUic Include="ui\main_window.ui">
@@ -12743,9 +12749,7 @@
     <Text Include="dovah\_docs\conditions.txt" />
     <Text Include="dovah\_docs\topic infos%27 placement in topics%27 info lists.txt" />
     <Text Include="dovah\_docs\feature list.txt" />
-    <Text Include="dovah\_docs\use info build process.txt" />
     <Text Include="dovah\_docs\engine code transliterations\how the game loads forms - main loader function.txt" />
-    <Text Include="dovah\_docs\use info build process - extra data.txt" />
     <Text Include="dovah\_docs\extra data.txt" />
     <Text Include="editor\scripting\_docs\ui.txt" />
     <Text Include="ui\_docs\FormPicker.txt" />
@@ -13325,6 +13329,9 @@
     <None Include="editor\subsystems\crash_dumper\_docs\how to intercept a crash.md" />
     <None Include="editor\subsystems\crash_dumper\_docs\interprocess communication.md" />
     <None Include="dovah\_docs\game engine TLS layout.md" />
+    <None Include="dovah\_docs\use info\building use info for a form type.md" />
+    <None Include="dovah\_docs\use info\building use info for extra data.md" />
+    <None Include="dovah\_docs\use info\overall process.md" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="shaders\Tamriel-Skyrim.esm.png">

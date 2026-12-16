@@ -5,6 +5,7 @@
 
 #include "dovahscript/wrapper.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
+#include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "dovahscript/core/classes.h"
 #include "dovahscript/core/collections.h"
 #include "dovahscript/pull_native_object.h"
@@ -122,6 +123,7 @@ namespace {
          auto* value = pull_form_stub_argument(L, 2, dovah::form_type::topic);
          if (!value)
             cobb::lua::argerror(L, 2, "you must specify a topic");
+         api_helpers::fail_if_form_cannot_be_used(L, value);
          if (!form)
             return 0;
          {

@@ -4,6 +4,7 @@
 #include "helpers/lua/error.h"
 #include "helpers/lua/istablelike.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
+#include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "../../core/subsystems/permissions.h"
 #include "../../core/subsystems/userdata.h"
 
@@ -266,6 +267,7 @@ namespace {
          if (!dovah::form_type_is_base_form(value->form_type)) {
             cobb::lua::argerror(L, 2, "the provided form is not a base form");
          }
+         api_helpers::fail_if_form_cannot_be_used(L, value);
          if (!form)
             return 0;
          if (form->form_type == dovah::form_type::reference) {

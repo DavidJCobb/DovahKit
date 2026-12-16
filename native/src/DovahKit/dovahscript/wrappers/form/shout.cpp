@@ -1,6 +1,7 @@
 #include "shout.h"
 #include "../../../helpers/lua/error.h"
 #include "dovahscript/api_helpers/fail_if_form_cannot_be_edited.h"
+#include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "../../core/subsystems/permissions.h"
 #include "../../core/subsystems/userdata.h"
 #include "../../pull_native_object.h"
@@ -94,6 +95,7 @@ namespace {
          api_helpers::fail_if_form_cannot_be_edited(L, self.stub);
          auto* form  = self.get_loaded_form_data<wrapped_type>();
          auto* value = pull_form_stub_argument(L, 2, dovah::form_type::equip_slot);
+         api_helpers::fail_if_form_cannot_be_used(L, value);
          if (!form)
             return 0;
          self.before_edit();
@@ -108,6 +110,7 @@ namespace {
          api_helpers::fail_if_form_cannot_be_edited(L, self.stub);
          auto* form  = self.get_loaded_form_data<wrapped_type>();
          auto* value = pull_form_stub_argument(L, 2, dovah::form_type::statik);
+         api_helpers::fail_if_form_cannot_be_used(L, value);
          if (!form)
             return 0;
          self.before_edit();

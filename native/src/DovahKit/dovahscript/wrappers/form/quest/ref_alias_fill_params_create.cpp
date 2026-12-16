@@ -1,5 +1,6 @@
 #include "./ref_alias_fill_params_create.h"
 #include "helpers/lua/error.h"
+#include "dovahscript/api_helpers/fail_if_form_cannot_be_used.h"
 #include "dovahscript/api_helpers/fail_table_if_expandos.h"
 #include "dovahscript/core/subsystems/permissions.h"
 #include "dovahscript/core/subsystems/userdata.h"
@@ -60,6 +61,7 @@ constexpr const auto members = std::array{
                cobb::lua::argerror(L, stack_pos, "zombie argument");
             if (value && !dovah::form_type_is_base_form(value->form_type))
                cobb::lua::argerror(L, stack_pos, "expected a base form");
+            api_helpers::fail_if_form_cannot_be_used(L, value);
          },
          .silently = [](const wrappers::quest_alias::wrapped_type& alias, lua_State* L, int stack_pos) {
             stack_pos = lua_absindex(L, stack_pos);
