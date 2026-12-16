@@ -1,5 +1,8 @@
 #include "./object_window_treeview.h"
 #include <algorithm>
+#include "dovah/data/game.h"
+#include "dovah/form_stub.h"
+#include "dovah/form_types.h"
 #include "editor/core.h"
 #include "editor/subsystems/form_info_cache/cacheable_traits/model_path.h"
 #include "editor/subsystems/form_info_cache/core.h"

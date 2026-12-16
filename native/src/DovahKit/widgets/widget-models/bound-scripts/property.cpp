@@ -1,5 +1,6 @@
 #include "./property.h"
 #include <cassert>
+#include "dovah/form_stub.h"
 
 // for auto-fill
 #include "dovah/data/papyrus/helpers/name_equals.h"

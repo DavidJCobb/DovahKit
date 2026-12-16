@@ -1,6 +1,7 @@
 #include "form_use_info.h"
-#include "../../editor/core.h"
-#include "../../helpers/qt/strings.h"
+#include "dovah/form_stub.h"
+#include "editor/core.h"
+#include "helpers/qt/strings.h"
 #include "ui/utils/handlers/copy_selected_rows_on_copy_key.h"
 
 FormUseInfoDialog::FormUseInfoDialog(const dovah::form_stub* stub, QWidget* parent) : QDialog(parent) {

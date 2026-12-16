@@ -1,11 +1,12 @@
-#include "delete_form_table.h"
+#include "./delete_form_table.h"
 #include <QHeaderView>
 #include <QLineEdit>
-#include "../../../helpers/qt/strings.h"
+#include "helpers/qt/strings.h"
+#include "dovah/load_order_requests/form_deletion_request.h"
 #include "dovah/utils/form_type_is_cell_child.h"
-#include "../../../editor/core.h"
-#include "../../../editor/helpers/form_identifiers_to_string.h"
-#include "../../../editor/open_window_for_form.h"
+#include "editor/core.h"
+#include "editor/helpers/form_identifiers_to_string.h"
+#include "editor/open_window_for_form.h"
 
 #pragma region DeleteFormDialogListModel
 DeleteFormDialogListModelItem::DeleteFormDialogListModelItem(const dovah::form_stub& stub) : stub(stub) {

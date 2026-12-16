@@ -2,6 +2,7 @@
 #include <QDialog>
 #include <QGridLayout>
 #include <QPushButton>
+#include "dovah/data/game.h"
 #include "widgets/DKAudioWidget.h"
 #include "editor/core.h"
 
