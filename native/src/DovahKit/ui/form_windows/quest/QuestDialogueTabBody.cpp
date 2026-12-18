@@ -3,6 +3,7 @@
 #include <QInputDialog>
 #include <QMessageBox>
 #include "dovah/data/dialogue/topic_subtype.h"
+#include "dovah/form_stubs/helpers/can_ever_be_edited.h"
 #include "dovah/form_stubs/helpers/get_dialogue_topic_branch.h"
 #include "dovah/forms/DialogueBranch.h"
 #include "dovah/forms/Topic.h"
@@ -26,7 +27,7 @@
 #include <QListWidget>
 #include <QPushButton>
 namespace {
-   uint32_t _pick_subtype(QuestAllDialogueDatastore* ds, dovah::dialogue::category cat, QWidget* parent) {
+   static uint32_t _pick_subtype(QuestAllDialogueDatastore* ds, dovah::dialogue::category cat, QWidget* parent) {
       QDialog*     dialog = new QDialog(parent);
       QListWidget* list   = new QListWidget(dialog);
       {
@@ -95,7 +96,7 @@ namespace {
 #include "dovah/exceptions/form_creation_failed.h"
 #include "editor/localize/form_creation_error_code.h"
 namespace {
-   void _report_form_create_error(QWidget* window, const dovah::exceptions::form_creation_failed::error_code ec) {
+   static void _report_form_create_error(QWidget* window, const dovah::exceptions::form_creation_failed::error_code ec) {
       QString text = editor::localize::form_creation_error_code(ec);
       bool    should_be_impossible = false;
       switch (ec) {
@@ -120,6 +121,22 @@ namespace {
          QObject::tr("Unable to create new form. %1").arg(text)
       );
    }
+}
+
+static bool _can_create_branch_in(const dovah::form_stub* quest) {
+   return quest && quest->formID != 0;
+}
+static bool _can_create_topic_in(const dovah::form_stub* quest, const dovah::form_stub* branch) {
+   if (!quest || quest->formID == 0)
+      return false;
+   if (branch && branch->formID == 0)
+      return false;
+   return true;
+}
+static bool _can_ever_override_form(const dovah::form_stub* form) {
+   if (!form)
+      return false;
+   return dovah::form_stub_helpers::can_ever_be_edited(*form);
 }
 
 #pragma region context_menu_definition
@@ -194,9 +211,14 @@ QuestDialogueTabBody::QuestDialogueTabBody(QWidget* parent) : QWidget(parent) {
                open_use_info_dialog_for_form(*stub);
          });
          QObject::connect(&cm.menu, &QMenu::aboutToShow, this, [this, &cm]() {
-            bool has_datastore = this->datastore();
-            bool has_item      = this->selected_branch();
-            cm.update_enable_states(has_datastore, has_item);
+            auto* branch        = this->selected_branch();
+            bool  has_datastore = this->datastore();
+            cm.update_enable_states(has_datastore, !!branch);
+
+            if (!_can_create_branch_in(this->_quest()))
+               cm.actions.create->setEnabled(false);
+            if (!_can_ever_override_form(branch))
+               cm.actions.remove->setEnabled(false);
          });
       }
    }
@@ -237,9 +259,12 @@ QuestDialogueTabBody::QuestDialogueTabBody(QWidget* parent) : QWidget(parent) {
             bool has_datastore = this->datastore();
             bool has_item      = this->selected_topic();
             cm.update_enable_states(has_datastore, has_item);
-            if (has_item && !this->_can_delete_selected_topic()) {
+
+            auto* quest = this->_quest();
+            if (!_can_create_topic_in(quest, this->selected_branch()))
+               cm.actions.create->setEnabled(false);
+            if (has_item && !this->_can_delete_selected_topic())
                cm.actions.remove->setEnabled(false);
-            }
          });
       }
    }
@@ -286,9 +311,12 @@ QuestDialogueTabBody::QuestDialogueTabBody(QWidget* parent) : QWidget(parent) {
                open_use_info_dialog_for_form(*stub);
          });
          QObject::connect(&cm.menu, &QMenu::aboutToShow, this, [this, &cm]() {
-            bool has_datastore = this->datastore();
-            bool has_item      = this->selected_info();
-            cm.update_enable_states(has_datastore, has_item);
+            auto* info          = this->selected_info();
+            bool  has_datastore = this->datastore();
+            cm.update_enable_states(has_datastore, !!info);
+
+            if (!_can_ever_override_form(info))
+               cm.actions.remove->setEnabled(false);
          });
       }
    }
@@ -364,9 +392,15 @@ void QuestDialogueTabBody::_branch_selection_changed() {
    dovah::form_stub* stub = this->selected_branch();
 
    bool stub_is_valid = stub != nullptr;
+   bool can_delete    = stub_is_valid;
+   bool can_add_topic = stub_is_valid;
+   if (stub_is_valid) {
+      can_delete    = dovah::form_stub_helpers::can_ever_be_edited(*stub);
+      can_add_topic = _can_create_topic_in(this->_quest(), stub);
+   }
    this->ui.buttonBranchEdit->setEnabled(stub_is_valid);
-   this->ui.buttonBranchDelete->setEnabled(stub_is_valid);
-   this->ui.buttonTopicNew->setEnabled(stub_is_valid);
+   this->ui.buttonBranchDelete->setEnabled(can_delete);
+   this->ui.buttonTopicNew->setEnabled(can_add_topic);
 
    this->_models.topics.branched->setRootBranch(stub);
    _reset_selection_of(this->ui.topics);
@@ -376,8 +410,12 @@ void QuestDialogueTabBody::_topic_selection_changed() {
    dovah::form_stub* stub = this->selected_topic();
 
    bool stub_is_valid = stub != nullptr;
+   bool can_delete    = stub_is_valid;
+   if (stub_is_valid) {
+      can_delete = dovah::form_stub_helpers::can_ever_be_edited(*stub);
+   }
    this->ui.buttonTopicEdit->setEnabled(stub_is_valid);
-   this->ui.buttonTopicDelete->setEnabled(stub_is_valid);
+   this->ui.buttonTopicDelete->setEnabled(can_delete);
    this->ui.buttonInfoNew->setEnabled(stub_is_valid);
    if (stub_is_valid) {
       this->ui.buttonTopicDelete->setEnabled(this->_can_delete_selected_topic());
@@ -413,7 +451,7 @@ bool QuestDialogueTabBody::_can_delete_selected_topic() const {
 
    if (node->parent && node == node->parent->starting_topic)
       return false;
-   return true;
+   return _can_ever_override_form(node->stub);
 }
 
 dovah::form_stub* QuestDialogueTabBody::_quest() const {
@@ -425,6 +463,8 @@ dovah::form_stub* QuestDialogueTabBody::_quest() const {
 dovah::form_stub* QuestDialogueTabBody::_spawn_branch(QString branch_editor_id, QString topic_editor_id) {
    auto* quest = this->_quest();
    assert(quest != nullptr);
+   if (!_can_create_branch_in(quest))
+      return nullptr;
 
    auto& editor = DovahKitCore::get();
 
@@ -459,6 +499,8 @@ dovah::form_stub* QuestDialogueTabBody::_spawn_branch(QString branch_editor_id, 
 dovah::form_stub* QuestDialogueTabBody::_spawn_topic(QString editor_id, dovah::form_stub* branch, uint32_t subtype_signature) {
    auto* quest = this->_quest();
    assert(quest != nullptr);
+   if (!_can_create_topic_in(quest, branch))
+      return nullptr;
 
    auto& editor = DovahKitCore::get();
 
@@ -503,10 +545,7 @@ dovah::form_stub* QuestDialogueTabBody::_spawn_info(dovah::form_stub* topic) {
 #pragma region UI button handlers
    #pragma region Branches
       void QuestDialogueTabBody::_branch_button_new() {
-         dovah::form_stub* quest;
-         if (auto* ds = this->datastore())
-            quest = ds->get_quest();
-         if (!quest)
+         if (!_can_create_branch_in(this->_quest()))
             return;
 
          QString branch_editor_id;
@@ -543,7 +582,7 @@ dovah::form_stub* QuestDialogueTabBody::_spawn_info(dovah::form_stub* topic) {
       }
       void QuestDialogueTabBody::_branch_button_delete() {
          auto* stub = selected_branch();
-         if (!stub)
+         if (!stub || !_can_ever_override_form(stub))
             return;
          DovahKitCore::get().delete_form(*stub, this);
       }
@@ -551,6 +590,8 @@ dovah::form_stub* QuestDialogueTabBody::_spawn_info(dovah::form_stub* topic) {
    #pragma region Topics
       void QuestDialogueTabBody::_topic_button_new() {
          auto* branch = this->selected_branch();
+         if (!_can_create_topic_in(this->_quest(), branch))
+            return;
 
          uint32_t subtype = 0;
          switch (this->_category) {
@@ -653,9 +694,8 @@ dovah::form_stub* QuestDialogueTabBody::_spawn_info(dovah::form_stub* topic) {
       }
       void QuestDialogueTabBody::_info_button_delete() {
          auto* stub = selected_info();
-         if (!stub)
+         if (!stub || !_can_ever_override_form(stub))
             return;
-
          DovahKitCore::get().delete_form(*stub, this);
       }
    #pragma endregion
