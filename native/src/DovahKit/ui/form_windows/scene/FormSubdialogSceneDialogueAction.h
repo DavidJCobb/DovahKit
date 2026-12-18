@@ -23,6 +23,7 @@ class FormSubdialogSceneDialogueAction : public FormSubdialogSceneActionBase {
 
       // After you write to `data`, call this to push state to the UI.
       virtual void refresh() override;
+      virtual void setReadOnly(bool) override;
 
       void select_info(dovah::form_stub*);
       

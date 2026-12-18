@@ -181,6 +181,8 @@ QString SceneFormVisualEditor::referenceAliasName(uint32_t id) const {
    return "";
 }
 
+void SceneFormVisualEditor::setReadOnly(bool);
+
 void SceneFormVisualEditor::importData() {
    this->_clear_data();
 
@@ -1132,6 +1134,9 @@ void SceneFormVisualEditor::editAction(Action& action) {
       return;
    }
    assert(untyped_dialog != nullptr);
+
+   if (this->readOnly())
+      untyped_dialog->setReadOnly(true);
    
    this->_set_up_action_dialog_phases(action, *untyped_dialog);
    for (auto* actor : this->_data.actors) {
@@ -1141,23 +1146,25 @@ void SceneFormVisualEditor::editAction(Action& action) {
    untyped_dialog->base_data = action.base_data;
    untyped_dialog->refresh();
    if (untyped_dialog->exec() == QDialog::Accepted) {
-      this->_data.any_changes_made = true;
-      action.base_data = untyped_dialog->base_data;
-      if (action_d) {
-         auto& src = ((FormSubdialogSceneDialogueAction*)untyped_dialog)->data;
-         action_d->data = src;
-         this->_recache_action(*action_d);
-      } else if (action_p) {
-         auto& src = ((FormSubdialogScenePackageAction*)untyped_dialog)->data;
-         action_p->data = src;
-         this->_recache_action(*action_p);
-      } else if (action_t) {
-         auto& src = ((FormSubdialogSceneTimerAction*)untyped_dialog)->data;
-         action_t->data = src;
+      if (!this->readOnly()) [[likely]] {
+         this->_data.any_changes_made = true;
+         action.base_data = untyped_dialog->base_data;
+         if (action_d) {
+            auto& src = ((FormSubdialogSceneDialogueAction*)untyped_dialog)->data;
+            action_d->data = src;
+            this->_recache_action(*action_d);
+         } else if (action_p) {
+            auto& src = ((FormSubdialogScenePackageAction*)untyped_dialog)->data;
+            action_p->data = src;
+            this->_recache_action(*action_p);
+         } else if (action_t) {
+            auto& src = ((FormSubdialogSceneTimerAction*)untyped_dialog)->data;
+            action_t->data = src;
+         }
+         this->_update_cached_internal_relationships();
+         this->_update_geometry();
+         this->update();
       }
-      this->_update_cached_internal_relationships();
-      this->_update_geometry();
-      this->update();
    }
    untyped_dialog->deleteLater();
 }
@@ -1169,20 +1176,27 @@ void SceneFormVisualEditor::editPhase(Phase& phase) {
 
    dialog->data = phase.data;
    dialog->refresh();
+   if (this->readOnly())
+      dialog->setReadOnly(true);
 
    if (dialog->exec() == QDialog::Accepted) {
-      this->_data.any_changes_made = true;
-      phase.data = dialog->data;
-      //
-      // Name or conditions may have changed; re-render.
-      //
-      this->_update_geometry();
-      this->updateGeometry();
-      this->update();
+      if (!this->readOnly()) [[likely]] {
+         this->_data.any_changes_made = true;
+         phase.data = dialog->data;
+         //
+         // Name or conditions may have changed; re-render.
+         //
+         this->_update_geometry();
+         this->updateGeometry();
+         this->update();
+      }
    }
    dialog->deleteLater();
 }
 void SceneFormVisualEditor::insertAction(Action& action, Actor& actor, Phase& phase) {
+   if (this->readOnly())
+      return;
+
    size_t phase_index = -1;
    for (size_t i = 0; i < this->_data.phases.size(); ++i) {
       if (this->_data.phases[i] == &phase) {
@@ -1209,6 +1223,9 @@ void SceneFormVisualEditor::insertAction(Action& action, Actor& actor, Phase& ph
    this->update();
 }
 void SceneFormVisualEditor::insertPhaseAt(size_t at) {
+   if (this->readOnly())
+      return;
+
    {
       auto& list = this->_data.phases;
       if (at > list.size())
@@ -1228,6 +1245,9 @@ void SceneFormVisualEditor::insertPhaseAt(size_t at) {
    this->update();
 }
 void SceneFormVisualEditor::removeActor(uint32_t id) {
+   if (this->readOnly())
+      return;
+
    bool needs_geo_update = false;
 
    needs_geo_update = std::erase_if(this->_data.actors, [id](Actor* a) { return a->alias_id == id; }) != 0;
@@ -1257,6 +1277,9 @@ void SceneFormVisualEditor::removeActor(uint32_t id) {
    }
 }
 void SceneFormVisualEditor::removeAction(Action& action) {
+   if (this->readOnly())
+      return;
+
    if (std::holds_alternative<Action*>(this->_selection))
       if (std::get<Action*>(this->_selection) == &action)
          this->_selection = {};
@@ -1270,6 +1293,9 @@ void SceneFormVisualEditor::removeAction(Action& action) {
    this->update();
 }
 void SceneFormVisualEditor::removePhase(Phase& phase) {
+   if (this->readOnly())
+      return;
+
    if (std::holds_alternative<Phase*>(this->_selection))
       if (std::get<Phase*>(this->_selection) == &phase)
          this->_selection = {};
@@ -1393,6 +1419,27 @@ void SceneFormVisualEditor::removePhase(Phase& phase) {
          items.new_action_type.timer->setEnabled(false);
       }
 
+      if (this->readOnly()) {
+         for (QAction* action : std::array{
+            items.remove,
+            items.new_actor,
+            items.new_phase_where.before_here,
+            items.new_phase_where.after_here,
+            items.new_action_type.dialogue,
+            items.new_action_type.package,
+            items.new_action_type.timer,
+         }) {
+            action->setEnabled(false);
+         }
+         items.new_action.setEnabled(false);
+         //
+         // The general "edit" option is left enabled so that users can view the properties 
+         // dialogs for scenes, actions, etc.. We grey out the "OK" buttons in those dialogs 
+         // (and also check our "read only" flag in the "OK"-button handler just to be sure) 
+         // so allowing them to open should be fine.
+         //
+      }
+
       auto* action = menu.exec(event->globalPos());
       if (!action)
          return;
@@ -1454,15 +1501,11 @@ void SceneFormVisualEditor::removePhase(Phase& phase) {
          }
          return;
       }
-      //
-      // TODO: Execute the selected action.
-      //
    }
 
    /*virtual*/ void SceneFormVisualEditor::mouseDoubleClickEvent(QMouseEvent* event) /*override*/ {
       struct {
          Action* action = nullptr;
-         Actor*  actor  = nullptr;
          Phase*  phase  = nullptr;
       } targets;
 
@@ -1473,12 +1516,6 @@ void SceneFormVisualEditor::removePhase(Phase& phase) {
             break;
          }
       }
-      /*for (auto* item : this->_data.actors) {
-         if (item->geometry.rect.contains(pos)) {
-            targets.actor = item;
-            break;
-         }
-      }*/
       for (auto* item : this->_data.phases) {
          auto rect = item->geometry.rel.header;
          rect.moveTo(item->geometry.rect.topLeft());
@@ -1569,6 +1606,13 @@ void SceneFormVisualEditor::removePhase(Phase& phase) {
          this->_mouse.is_resizing = true;
          return;
       }
+
+      //
+      // Code below is for starting drag-and-drop.
+      //
+
+      if (this->readOnly())
+         return;
 
       QDrag*     drag = new QDrag(this);
       QMimeData* mimeData = new QMimeData;
@@ -1702,6 +1746,8 @@ void SceneFormVisualEditor::removePhase(Phase& phase) {
          }
       }
       void SceneFormVisualEditor::dropEvent(QDropEvent* event) {
+         if (this->readOnly())
+            return;
          if (event->source() != this && !(event->possibleActions() & Qt::MoveAction))
             return;
          if (event->proposedAction() == Qt::MoveAction) {

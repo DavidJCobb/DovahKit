@@ -166,6 +166,9 @@ void FormSubdialogSceneDialogueAction::refresh() {
       this->info_model->setRootTopic(stub);
    }
 }
+void FormSubdialogSceneDialogueAction::setReadOnly(bool v) {
+   this->ui.buttonOK->setEnabled(!v);
+}
 
 void FormSubdialogSceneDialogueAction::select_info(dovah::form_stub* stub) {
    auto* view = this->ui.infos;

@@ -62,3 +62,6 @@ void FormSubdialogScenePhase::refresh() {
    this->ui.completionFragment->setCurrentScriptname(this->data.fragments.completion.scriptname);
    this->ui.completionFragment->setCurrentFunction(this->data.fragments.completion.function);
 }
+void FormSubdialogScenePhase::setReadOnly(bool v) {
+   this->ui.buttonOK->setEnabled(!v);
+}

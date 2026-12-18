@@ -14,6 +14,7 @@ class FormSubdialogScenePackageAction : public FormSubdialogSceneActionBase {
 
       // After you write to `data`, call this to push state to the UI.
       virtual void refresh() override;
+      virtual void setReadOnly(bool) override;
       
    protected:
       Ui::FormSubdialogScenePackageAction ui;

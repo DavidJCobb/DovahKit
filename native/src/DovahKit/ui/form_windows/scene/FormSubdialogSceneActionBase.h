@@ -19,6 +19,7 @@ class FormSubdialogSceneActionBase : public QDialog {
       } scene_data;
 
       virtual void refresh() = 0;
+      virtual void setReadOnly(bool) = 0;
 
    protected:
       void _make_alias_picker(QComboBox&, uint32_t alias_id = -1);

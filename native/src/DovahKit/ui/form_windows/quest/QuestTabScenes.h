@@ -81,4 +81,5 @@ class QuestTabScenes : public QObject {
       
       void _on_form_created(dovah::form_stub*);
       void _on_form_deleted(dovah::form_stub*, bool just_being_flagged);
+      void _on_form_renumbered(dovah::form_stub*);
 };

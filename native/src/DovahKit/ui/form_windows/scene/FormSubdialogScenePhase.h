@@ -26,6 +26,7 @@ class FormSubdialogScenePhase : public QDialog {
 
       // After you write to `data`, call this to push state to the UI.
       void refresh();
+      void setReadOnly(bool);
       
    protected:
       Ui::FormSubdialogScenePhase ui;

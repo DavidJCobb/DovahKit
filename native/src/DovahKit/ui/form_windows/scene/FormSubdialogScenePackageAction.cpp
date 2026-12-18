@@ -29,3 +29,6 @@ void FormSubdialogScenePackageAction::refresh() {
          widget->addStub(item);
    }
 }
+void FormSubdialogScenePackageAction::setReadOnly(bool v) {
+   this->ui.buttonOK->setEnabled(!v);
+}

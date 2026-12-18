@@ -1,6 +1,7 @@
 #include "./QuestTabScenes.h"
 #include <array>
 #include "helpers/miscellaneous.h" // cobb::edit_bit
+#include "dovah/form_stubs/helpers/can_ever_be_edited.h"
 #include "dovah/form_stubs/helpers/for_each_quest_scene.h"
 #include "dovah/form_stubs/helpers/get_unique_outbound_use.h"
 #include "dovah/forms/Scene.h"
@@ -106,6 +107,7 @@ void QuestTabScenes::select_scene(dovah::form_stub* stub) {
       this->_state.loaded_scene = {};
       widget->clear();
       widget->update();
+      widget->setReadOnly(false);
       return;
    }
    this->_state.loaded_scene = (scene_form_type*) stub->create_working_copy();
@@ -113,6 +115,7 @@ void QuestTabScenes::select_scene(dovah::form_stub* stub) {
       this->_state.loaded_scene = {};
       widget->clear();
       widget->update();
+      widget->setReadOnly(false);
       return;
    }
 
@@ -123,6 +126,7 @@ void QuestTabScenes::select_scene(dovah::form_stub* stub) {
    };
    widget->setContext(context);
    widget->importData();
+   widget->setReadOnly(!dovah::form_stub_helpers::can_ever_be_edited(*stub));
 
    auto& subwidgets = this->ui.current_scene;
 
@@ -141,6 +145,9 @@ void QuestTabScenes::push_data_to_scene_form() {
 
    auto& working = *this->_state.loaded_scene;
    auto& stub    = working.stub;
+
+   if (!dovah::form_stub_helpers::can_ever_be_edited(stub)) // e.g. ID-zero scenes
+      return;
 
    if (!this->ui.current_scene.editor->hasAnyChanges()) {
       bool changed = false;
@@ -217,4 +224,8 @@ void QuestTabScenes::_on_form_deleted(dovah::form_stub* stub, bool just_being_fl
       }
    }
    this->ui.scene_picker->removeStub(stub);
+}
+void QuestTabScenes::_on_form_renumbered(dovah::form_stub* stub) {
+   assert(!!stub);
+   this->ui.current_scene.editor->setReadOnly(!dovah::form_stub_helpers::can_ever_be_edited(*stub));
 }

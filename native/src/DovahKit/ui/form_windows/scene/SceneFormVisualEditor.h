@@ -33,6 +33,7 @@ class QuestAllDialogueDatastore;
 
 class SceneFormVisualEditor : public QWidget {
    Q_OBJECT;
+   Q_PROPERTY(bool readOnly READ readOnly WRITE setReadOnly DESIGNABLE true USER false);
    public:
       SceneFormVisualEditor(QWidget* parent = nullptr);
       ~SceneFormVisualEditor();
@@ -47,6 +48,9 @@ class SceneFormVisualEditor : public QWidget {
 
       bool isReferenceAliasUsed(uint32_t id) const;
       QString referenceAliasName(uint32_t id) const;
+
+      constexpr bool readOnly() const noexcept { return this->_properties.read_only; }
+      void setReadOnly(bool);
 
       // import/export backend data for the current context scene's working copy
       void importData();
@@ -181,6 +185,9 @@ class SceneFormVisualEditor : public QWidget {
          bool                    is_panning   = false;
          bool                    is_resizing  = false;
       } _mouse;
+      struct {
+         bool read_only = false;
+      } _properties;
       QPointer<QScrollArea> _scroll_area;
       std::variant<
          std::monostate,

@@ -36,3 +36,6 @@ void FormSubdialogSceneTimerAction::refresh() {
    this->ui.fragment->setCurrentScriptname(this->data.fragment.scriptname);
    this->ui.fragment->setCurrentFunction(this->data.fragment.function);
 }
+void FormSubdialogSceneTimerAction::setReadOnly(bool v) {
+   this->ui.buttonOK->setEnabled(!v);
+}
