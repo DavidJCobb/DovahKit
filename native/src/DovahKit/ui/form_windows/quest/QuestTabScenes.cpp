@@ -28,6 +28,7 @@ QuestTabScenes::~QuestTabScenes() {
 }
 void QuestTabScenes::setupUi() {
    this->ui.scene_picker->setAllowedFormTypes({ dovah::form_type::scene });
+   this->ui.scene_picker->setAllowIDZeroForms(true);
    this->ui.scene_picker->setAllowMultiSelect(false);
    this->ui.scene_picker->setReadOnly(true);
 

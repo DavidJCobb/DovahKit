@@ -116,6 +116,8 @@ DKFormListPaneModel::DKFormListPaneModel(QObject* parent) : QAbstractTableModel(
 }
 
 bool DKFormListPaneModel::_allowsForm(dovah::form_stub& stub) {
+   if (!this->allow_id_zero_forms && stub.formID == 0)
+      return false;
    if (!this->allowed_form_types.isEmpty()) {
       if (!this->allowed_form_types.contains(stub.form_type))
          return false;
@@ -708,6 +710,16 @@ void DKFormListPaneModel::setAllowGaps(bool g) {
       return;
    this->_pruneItems([this](const Item& item) {
       return !item.stub;
+   });
+}
+void DKFormListPaneModel::setAllowIDZeroForms(bool v) {
+   if (v == this->allow_id_zero_forms)
+      return;
+   this->allow_id_zero_forms = v;
+   if (v)
+      return;
+   this->_pruneItems([this](const Item& item) {
+      return item.stub && item.stub->formID == 0;
    });
 }
 void DKFormListPaneModel::setShowIndices(bool s) {

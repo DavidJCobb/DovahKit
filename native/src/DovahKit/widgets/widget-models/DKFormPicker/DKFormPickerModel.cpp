@@ -39,6 +39,8 @@ namespace ui::impl::DKFormPicker {
                if (this->stub->formID == dovah::hardcoded_form_ids::NavmeshGenCell)
                   return true;
             }
+            if (this->stub->formID == 0)
+               return true;
             return false;
          }();
 

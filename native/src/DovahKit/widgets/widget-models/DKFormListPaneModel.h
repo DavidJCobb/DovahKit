@@ -66,14 +66,15 @@ class DKFormListPaneModel : public QAbstractTableModel, public DKCustomFormFilte
    protected:
       QVector<Item*> children;
       QVector<dovah::form_type> allowed_form_types; // if empty, then no limit
-      bool allow_dupes  = false; // allow duplicate entries?
-      bool allow_gaps   = true;
-      bool show_indices = true;
-      bool nameless_refs_show_base_editor_id = false;
       struct {
          QVector<ExtraColumnInfo> list;
          bool any_getters_take_loaded_form = false;
       } extra_columns;
+      bool allow_dupes         = false; // allow duplicate entries?
+      bool allow_gaps          = true;
+      bool allow_id_zero_forms = false;
+      bool show_indices        = true;
+      bool nameless_refs_show_base_editor_id = false;
 
       bool _allowsForm(dovah::form_stub&);
       void _emitRowChanged(size_t row);
@@ -102,6 +103,7 @@ class DKFormListPaneModel : public QAbstractTableModel, public DKCustomFormFilte
 
       #pragma region Property getters
          constexpr bool allowGaps() const noexcept { return this->allow_gaps; }
+         constexpr bool allowIDZeroForms() const noexcept { return this->allow_id_zero_forms; }
          constexpr const QVector<dovah::form_type>& allowedFormTypes() const noexcept { return this->allowed_form_types; }
          constexpr bool showIndices() const noexcept { return this->show_indices; }
       #pragma endregion
@@ -151,6 +153,7 @@ class DKFormListPaneModel : public QAbstractTableModel, public DKCustomFormFilte
          void setAllowDuplicates(bool);
          void setAllowedFormTypes(QVector<dovah::form_type>);
          void setAllowGaps(bool);
+         void setAllowIDZeroForms(bool);
          void setShowIndices(bool);
          void setNamelessRefsShowBaseEditorID(bool);
       #pragma endregion

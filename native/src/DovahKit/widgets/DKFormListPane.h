@@ -70,6 +70,7 @@ class DKFormListPane : public QWidget {
          QHeaderView* horizontalHeader() const noexcept { return this->subwidgets.view->horizontalHeader(); }
       #endif
       constexpr bool allowDuplicates() const noexcept { return this->state.allow_duplicates; }
+      constexpr bool allowIDZeroForms() const noexcept { return this->state.allow_id_zero_forms; }
       constexpr bool allowMultiSelect() const noexcept { return this->state.allow_multi_select; }
       constexpr NamelessRefDisplayMode namelessRefDisplayMode() const noexcept { return this->state.nameless_ref_display_mode; }
       constexpr bool readOnly() const noexcept { return this->state.read_only; }
@@ -103,6 +104,7 @@ class DKFormListPane : public QWidget {
       #endif
 
       void setAllowDuplicates(bool);
+      void setAllowIDZeroForms(bool);
       void setAllowMultiSelect(bool);
       void setReadOnly(bool);
       #if !defined(QT_PLUGIN)
@@ -149,14 +151,15 @@ class DKFormListPane : public QWidget {
          QTableView* view = nullptr;
       } subwidgets;
       struct {
-         bool allow_duplicates   = false;
-         bool allow_multi_select = true;
+         bool allow_duplicates    = false;
+         bool allow_id_zero_forms = false;
+         bool allow_multi_select  = true;
          NamelessRefDisplayMode nameless_ref_display_mode = NamelessRefDisplayMode::Placement;
-         bool read_only          = false;
-         bool show_form_types    = true;
-         bool show_indices       = false;
-         bool show_move_buttons  = true;
-         bool show_remove_button = true;
+         bool read_only           = false;
+         bool show_form_types     = true;
+         bool show_indices        = false;
+         bool show_move_buttons   = true;
+         bool show_remove_button  = true;
          Qt::Orientation orientation = Qt::Orientation::Horizontal;
       } state;
 

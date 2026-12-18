@@ -152,6 +152,7 @@ FormDialogLocation::FormDialogLocation(dovah::form_stub& stub, QWidget* parent) 
    {
       auto* widget = this->ui.locRefTypes;
       widget->setAllowDuplicates(false);
+      widget->setAllowIDZeroForms(true);
       widget->setNamelessRefDisplayMode(DKFormListPane::NamelessRefDisplayMode::BaseFormEditorID);
       widget->setReadOnly(true);
       widget->addExtraColumn(
@@ -174,10 +175,12 @@ FormDialogLocation::FormDialogLocation(dovah::form_stub& stub, QWidget* parent) 
       );
    }
    this->ui.cells->setAllowDuplicates(false);
+   this->ui.cells->setAllowIDZeroForms(true);
    this->ui.cells->setReadOnly(true);
    {
       auto* widget = this->ui.actors;
       widget->setAllowDuplicates(false);
+      widget->setAllowIDZeroForms(true);
       widget->setNamelessRefDisplayMode(DKFormListPane::NamelessRefDisplayMode::BaseFormEditorID);
       widget->setReadOnly(true);
       widget->addExtraColumn(

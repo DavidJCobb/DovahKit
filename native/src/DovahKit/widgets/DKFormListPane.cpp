@@ -325,6 +325,12 @@ void DKFormListPane::setAllowDuplicates(bool v) {
       this->_model()->setAllowDuplicates(v);
    #endif
 }
+void DKFormListPane::setAllowIDZeroForms(bool v) {
+   this->state.allow_id_zero_forms = v;
+   #if !defined(QT_PLUGIN)
+      this->_model()->setAllowIDZeroForms(v);
+   #endif
+}
 void DKFormListPane::setAllowMultiSelect(bool v) {
    auto& dst = this->state.allow_multi_select;
    if (v == dst)
