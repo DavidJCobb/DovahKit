@@ -238,6 +238,32 @@ RegionCanvasWidget::~RegionCanvasWidget() {
       }
    }
 #pragma endregion
+#pragma region Widget properties
+   void RegionCanvasWidget::setReadOnly(bool v) {
+      if (this->properties.read_only == v)
+         return;
+      this->properties.read_only = v;
+      if (!v) {
+         if (this->isDrawingArea())
+            this->_context_cancel_drawing_area();
+         if (this->isMovingArea())
+            this->_cancel_moving_area();
+      }
+      //
+      // If context menu is open, update enable states of "move region area" and 
+      // "delete region area" menu items. These are dynamically created; easiest 
+      // way to find them all is to just loop over all of the menu's actions.
+      //
+      if (auto& menu = this->context.menu; menu.isVisible()) {
+         const auto actions = menu.actions();
+         for (auto* action : actions) {
+            auto data = action->property(context_menu_item_region_area_index_property);
+            if (data.isValid())
+               action->setEnabled(!v);
+         }
+      }
+   }
+#pragma endregion
 #pragma region Widget state
    QPointF RegionCanvasWidget::scrollCenter() const noexcept {
       auto* sbx = this->subwidgets.scrollbar_x;
@@ -1038,9 +1064,11 @@ bool RegionCanvasWidget::_can_close_polygon_at(const QPoint& canvas_pos) const {
    return (distance < QApplication::startDragDistance());
 }
 void RegionCanvasWidget::_draw_point_at(const QPoint& canvas_pos) {
-   if (this->state.current_region.stub == nullptr) {
+   if (this->state.current_region.stub == nullptr)
       return;
-   }
+   if (this->readOnly())
+      return;
+
    auto& area = this->state.area_being_drawn;
    if (_can_close_polygon_at(canvas_pos)) {
       if (area.would_become_self_intersecting(area.points[0])) {
@@ -1066,6 +1094,8 @@ void RegionCanvasWidget::_draw_point_at(const QPoint& canvas_pos) {
    }
 }
 void RegionCanvasWidget::_close_polygon_being_drawn() {
+   if (this->readOnly())
+      return;
    this->state.current_region.areas.push_back(std::move(this->state.area_being_drawn));
    this->state.area_being_drawn.points.clear();
    this->_update_cursor();
@@ -1074,6 +1104,8 @@ void RegionCanvasWidget::_close_polygon_being_drawn() {
 }
 
 void RegionCanvasWidget::_start_moving_area(size_t which) {
+   if (this->readOnly())
+      return;
    if (this->isDrawingArea())
       return;
    if (this->isMovingArea())
@@ -1103,6 +1135,8 @@ void RegionCanvasWidget::_cancel_moving_area() {
    this->subwidgets.status_bar->clearMessage();
 }
 void RegionCanvasWidget::_finish_moving_area() {
+   if (this->readOnly())
+      return;
    if (!this->isMovingArea() || !this->region())
       return;
    auto which = this->state.moving_region_area;
@@ -1145,6 +1179,8 @@ void RegionCanvasWidget::_update_cursor() {
    void RegionCanvasWidget::_build_context_menu() {
       auto& menu    = this->context.menu;
       auto& actions = this->context.actions;
+      
+      const bool read_only = this->readOnly();
 
       menu.clear();
       if (this->isDrawingArea()) {
@@ -1169,6 +1205,8 @@ void RegionCanvasWidget::_update_cursor() {
             for (size_t area_index : areas) {
                auto* action = new QAction(tr("Move area %1").arg(area_index), &menu);
                action->setProperty(context_menu_item_region_area_index_property, (int)area_index);
+               if (read_only)
+                  action->setEnabled(false);
                menu.addAction(action);
                QObject::connect(action, &QAction::triggered, this, [this, action]() {
                   auto index = action->property(context_menu_item_region_area_index_property).toInt();
@@ -1179,6 +1217,8 @@ void RegionCanvasWidget::_update_cursor() {
             for (size_t area_index : areas) {
                auto* action = new QAction(tr("Delete area %1").arg(area_index), &menu);
                action->setProperty(context_menu_item_region_area_index_property, (int)area_index);
+               if (read_only)
+                  action->setEnabled(false);
                menu.addAction(action);
                QObject::connect(action, &QAction::triggered, this, [this, action]() {
                   auto index = action->property(context_menu_item_region_area_index_property).toInt();
@@ -1210,11 +1250,14 @@ void RegionCanvasWidget::_update_cursor() {
 
    #pragma region Region area actions
       void RegionCanvasWidget::_context_delete_region_area(size_t i) {
+         if (this->readOnly())
+            return;
          auto& areas = this->state.current_region.areas;
          if (i >= areas.size())
             return;
          areas.erase(areas.begin() + i);
          this->repaint();
+         emit this->onRegionAreasEdited();
       }
    #pragma endregion
    #pragma region Drawing-new-area actions

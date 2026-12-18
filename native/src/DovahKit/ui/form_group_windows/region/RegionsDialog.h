@@ -66,6 +66,8 @@ class RegionsDialog : public QDialog {
          virtual void focusOutEvent(QFocusEvent*) override;
       #pragma endregion
 
+      void _update_region_areas_editable();
+
       void _report_region_create_error(const dovah::exceptions::form_creation_failed&);
 
       void _commit_pending_changes();

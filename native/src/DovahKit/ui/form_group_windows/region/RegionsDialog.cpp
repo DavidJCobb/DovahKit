@@ -301,6 +301,10 @@ RegionsDialog::RegionsDialog(QWidget* parent) :
    QObject::connect(&editor, &DovahKitCore::dataAbandonImminent, this, [this]() {
       this->_set_selected_region(nullptr);
    });
+   QObject::connect(&editor, &DovahKitCore::formRenumbered, this, [this](dovah::form_stub* stub) {
+      if (stub == this->_current_region.stub)
+         this->_update_region_areas_editable();
+   });
 }
 
 void RegionsDialog::focusRegion(dovah::form_stub& region) {
@@ -334,6 +338,15 @@ void RegionsDialog::on_region_modified(ui::region::fragment_passkey) {
       QDialog::focusOutEvent(e);
    }
 #pragma endregion
+
+static bool _can_edit_region_areas(const dovah::form_stub* region) {
+   if (!region)
+      return false;
+   return region->formID != 0;
+}
+void RegionsDialog::_update_region_areas_editable() {
+   this->canvas->setReadOnly(!_can_edit_region_areas(this->_current_region.stub));
+}
 
 void RegionsDialog::_report_region_create_error(const dovah::exceptions::form_creation_failed& ex) {
    QString text = editor::localize::form_creation_error_code(ex.code);
@@ -381,7 +394,9 @@ void RegionsDialog::_commit_pending_changes() {
    auto* worldspace = this->canvas->worldspace();
 
    auto& editor = DovahKitCore::get();
-   this->_update_cells_in_region_areas();
+   if (_can_edit_region_areas(this->_current_region.stub)) {
+      this->_update_cells_in_region_areas();
+   }
    emit editor.formModificationImminent(data.stub);
    data.export_data(*loaded);
    data.stub->edit_record_flags(dovah::loaded_forms::Region::form_flag::border_region, data.is_border_region);
@@ -623,6 +638,7 @@ void RegionsDialog::_set_selected_region(dovah::form_stub* region) {
       this->_current_region        = {};
       this->_current_region_edited = false;
       this->_pull_selected_region_to_ui();
+      this->_update_region_areas_editable();
       return;
    }
    auto loaded = region->load().ptr_cast<dovah::loaded_forms::Region>();
@@ -631,6 +647,7 @@ void RegionsDialog::_set_selected_region(dovah::form_stub* region) {
       this->_current_region        = {};
       this->_current_region_edited = false;
       this->_pull_selected_region_to_ui();
+      this->_update_region_areas_editable();
       return;
    }
    auto& data = this->_current_region;
@@ -638,6 +655,7 @@ void RegionsDialog::_set_selected_region(dovah::form_stub* region) {
    data.import_data(*loaded);
    data.import_record_flags(region->get_record_flags());
    this->_pull_selected_region_to_ui();
+   this->_update_region_areas_editable();
 }
 
 void RegionsDialog::_push_region_color_to_canvas() {

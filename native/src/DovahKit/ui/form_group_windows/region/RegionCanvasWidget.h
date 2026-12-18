@@ -17,6 +17,7 @@ namespace dovah {
 
 class RegionCanvasWidget : public QWidget {
    Q_OBJECT;
+   Q_PROPERTY(bool readOnly READ readOnly WRITE setReadOnly DESIGNABLE true USER false);
    public:
       // Width of the border drawn between cells; a constant size regardless of zoom level. 
       // The border is drawn between cells, such that half the border width overlaps the 
@@ -160,6 +161,9 @@ class RegionCanvasWidget : public QWidget {
          } actions;
       } context;
       struct {
+         bool read_only = false;
+      } properties;
+      struct {
          float last_rendered_zoom = 1.0F; // used to preserve scroll-center position when the zoom changes
          float zoom = 1.0F;
          QRect viewport; // in pixels; local coordinates excluding scrollbar areas
@@ -221,6 +225,10 @@ class RegionCanvasWidget : public QWidget {
       #pragma region Editing helpers
          void forceRegionColor(dovah::form_stub&, QColor);
          void forceRegionDataPresence(dovah::form_stub&, const RegionDataPresence&);
+      #pragma endregion
+      #pragma region Widget properties
+         constexpr bool readOnly() const noexcept { return this->properties.read_only; }
+         void setReadOnly(bool);
       #pragma endregion
       #pragma region Widget state accessors
          constexpr bool isDrawingArea() const noexcept {
