@@ -7,6 +7,7 @@
 #include "dovah/data/hardcoded_form_ids.h"
 #include "dovah/exceptions/form_creation_failed.h"
 #include "dovah/files/bsa/bsa_archived_file.h"
+#include "dovah/form_stubs/helpers/can_ever_be_edited.h"
 #include "dovah/form_stubs/helpers/for_each_child_form.h"
 #include "dovah/form_stubs/helpers/get_base_form.h"
 #include "dovah/form_stubs/helpers/get_cell_landscape.h"
@@ -1744,6 +1745,15 @@ namespace dovahkit::subsystems::worldedit {
             }
          }
          //
+         // Disallow any changes to non-editable forms (e.g. ID-zero refs defined 
+         // outside the active file).
+         //
+         for (const auto& sel_info : this->state.selection.refs) {
+            assert(sel_info.stub);
+            if (!dovah::form_stub_helpers::can_ever_be_edited(*sel_info.stub))
+               return false;
+         }
+         //
          // Apply movement if able.
          //
          for (auto& sel_info : this->state.selection.refs) {
@@ -1867,6 +1877,8 @@ namespace dovahkit::subsystems::worldedit {
       //
       for (auto& sel_info : this->state.selection.refs) {
          assert(sel_info.stub);
+         if (!dovah::form_stub_helpers::can_ever_be_edited(*sel_info.stub))
+            return false;
          auto loaded = sel_info.stub->load().ptr_cast<dovah::loaded_forms::ObjectReference>();
          if (!loaded)
             continue;
