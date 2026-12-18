@@ -97,6 +97,8 @@ Qt::ItemFlags ActorBasePerksModel::flags_of(const node_type&, size_t column) con
       for (auto* stub : stubs) {
          if (stub->form_type != dovah::form_type::perk)
             continue;
+         if (stub->formID == 0)
+            continue;
          if (this->containsPerk(stub))
             continue;
 

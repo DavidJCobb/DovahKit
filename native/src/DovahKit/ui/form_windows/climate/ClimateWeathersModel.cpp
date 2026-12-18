@@ -116,6 +116,8 @@ Qt::ItemFlags ClimateWeathersModel::flags_of(const node_type&, size_t column) co
       for (auto* stub : stubs) {
          if (stub->form_type != dovah::form_type::weather)
             continue;
+         if (stub->formID == 0)
+            continue;
          if (this->containsWeather(stub))
             continue;
 

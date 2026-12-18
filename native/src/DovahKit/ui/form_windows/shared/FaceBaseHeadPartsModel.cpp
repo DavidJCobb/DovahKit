@@ -163,6 +163,8 @@ FaceBaseHeadPartsModel::FaceBaseHeadPartsModel(QObject* parent) : QAbstractItemM
             for (dovah::form_stub* stub : stubs) {
                if (!stub || stub->form_type != dovah::form_type::head_part)
                   continue;
+               if (stub->formID == 0)
+                  continue;
                auto* info = fic.get_head_part_info(*stub);
                if (!info)
                   continue;

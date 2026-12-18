@@ -274,6 +274,8 @@ DKFormInventoryModel::~DKFormInventoryModel() {
                   return true;
                if (!this->_item_type_is_allowed(stub->form_type))
                   return true;
+               if (stub->formID == 0)
+                  return true;
                return false;
             });
             const size_t size = dropped_stubs.size();

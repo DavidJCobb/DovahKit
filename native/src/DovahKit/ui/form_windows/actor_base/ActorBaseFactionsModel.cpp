@@ -98,6 +98,8 @@ Qt::ItemFlags ActorBaseFactionsModel::flags_of(const node_type&, size_t column) 
       for (auto* stub : stubs) {
          if (stub->form_type != dovah::form_type::faction)
             continue;
+         if (stub->formID == 0)
+            continue;
          if (this->containsFaction(stub))
             continue;
 

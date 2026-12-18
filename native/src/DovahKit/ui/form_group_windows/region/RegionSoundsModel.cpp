@@ -225,7 +225,7 @@ RegionSoundsModel::~RegionSoundsModel() {
 
          auto list = editor_helpers::form_stubs_from_mime_data(*data);
          for (auto* stub : list) {
-            if (stub && stub->form_type == dovah::form_type::sound_descriptor) {
+            if (stub && stub->formID != 0 && stub->form_type == dovah::form_type::sound_descriptor) {
                return true;
             }
          }
@@ -244,7 +244,7 @@ RegionSoundsModel::~RegionSoundsModel() {
          std::erase_if(
             dropped_stubs,
             [](dovah::form_stub* stub) -> bool {
-               return stub && stub->form_type == dovah::form_type::sound_descriptor;
+               return !stub || stub->formID == 0 || stub->form_type != dovah::form_type::sound_descriptor;
             }
          );
          if (dropped_stubs.empty())

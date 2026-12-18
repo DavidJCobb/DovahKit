@@ -102,6 +102,8 @@ Qt::ItemFlags WeatherSoundsModel::flags_of(const node_type&, size_t column) cons
       for (auto* stub : stubs) {
          if (stub->form_type != dovah::form_type::sound_descriptor)
             continue;
+         if (stub->formID == 0)
+            continue;
 
          size_t i = this->_nodes.size();
          this->beginInsertRows({}, i, i);

@@ -543,7 +543,7 @@ void RegionObjectsModel::_recache_node(node_type& node, bool silent) {
             return false;
          auto list = editor_helpers::form_stubs_from_mime_data(mime);
          for (auto* stub : list) {
-            if (stub && allows_form_type(stub->form_type)) {
+            if (stub && stub->formID != 0 && allows_form_type(stub->form_type)) {
                return true;
             }
          }
@@ -554,7 +554,7 @@ void RegionObjectsModel::_recache_node(node_type& node, bool silent) {
          std::erase_if(
             dropped_stubs,
             [this](dovah::form_stub* stub) -> bool {
-               return !stub || !allows_form_type(stub->form_type);
+               return !stub || stub->formID == 0 || !allows_form_type(stub->form_type);
             }
          );
          if (dropped_stubs.empty())

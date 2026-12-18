@@ -185,7 +185,7 @@ RegionWeatherModel::~RegionWeatherModel() {
 
          auto list = editor_helpers::form_stubs_from_mime_data(*data);
          for (auto* stub : list) {
-            if (stub && stub->form_type == dovah::form_type::weather && !this->containsWeather(*stub)) {
+            if (stub && stub->formID != 0 && stub->form_type == dovah::form_type::weather && !this->containsWeather(*stub)) {
                return true;
             }
          }
@@ -204,7 +204,7 @@ RegionWeatherModel::~RegionWeatherModel() {
          std::erase_if(
             dropped_stubs,
             [this](dovah::form_stub* stub) -> bool {
-               return !stub || stub->form_type != dovah::form_type::weather || this->containsWeather(*stub);
+               return !stub || stub->formID == 0 || stub->form_type != dovah::form_type::weather || this->containsWeather(*stub);
             }
          );
          if (dropped_stubs.empty())

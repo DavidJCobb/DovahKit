@@ -214,7 +214,7 @@ FaceExtraHeadPartsModel::FaceExtraHeadPartsModel(QObject* parent) : QAbstractIte
          
          auto stubs = _extract_usable_head_parts(*data);
          std::erase_if(stubs, [this](const dovah::form_stub* stub) {
-            return this->containsHeadPart(*stub);
+            return this->containsHeadPart(*stub) || stub->formID == 0;
          });
          if (stubs.empty())
             return true;

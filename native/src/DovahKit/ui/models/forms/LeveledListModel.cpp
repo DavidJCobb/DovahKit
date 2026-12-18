@@ -239,6 +239,8 @@ LeveledListModel::~LeveledListModel() {
             std::erase_if(dropped_stubs, [this](dovah::form_stub* stub) {
                if (!stub)
                   return true;
+               if (stub->formID == 0)
+                  return true;
                if (!this->allowsFormType(stub->form_type))
                   return true;
                return false;
