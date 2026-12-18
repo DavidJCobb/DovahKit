@@ -90,6 +90,8 @@ bool DKRefsInCellModel::_item_matches_filter(const Item& item) const {
 bool DKRefsInCellModel::_stub_allowed_in_model(const dovah::form_stub& stub) const {
    if (!dovah::form_type_is_reference(stub.form_type))
       return false;
+   if (stub.formID == 0)
+      return false;
    /*//
    if (stub.editorID.empty())
       return false;
@@ -714,6 +716,8 @@ bool DKRefsInCellModel::refMatchesHardFilters(dovah::form_stub* ref) const {
    // determine what refs are legal.
    //
    if (!ref)
+      return false;
+   if (ref->formID == 0)
       return false;
    if (this->filter_form_type != dovah::form_type::none && this->filter_form_type != dovah::form_type::reference) {
       if (ref->form_type != this->filter_form_type)
