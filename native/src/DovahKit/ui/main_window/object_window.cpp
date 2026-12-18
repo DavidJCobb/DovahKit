@@ -4,6 +4,7 @@
 #include <QMessageBox>
 #include "dovah/exceptions/form_creation_failed.h"
 #include "dovah/exceptions/form_renumber_failed.h"
+#include "dovah/files/file_load_order.h"
 #include "dovah/form_stub.h"
 #include "dovah/forms/Quest.h"
 #include "dovah/load_order_requests/form_creation_request.h"
@@ -20,7 +21,7 @@
 #include "./form_use_info.h"
 
 namespace {
-   void _report_form_create_error(QWidget* window, const dovah::exceptions::form_creation_failed::error_code ec) {
+   static void _report_form_create_error(QWidget* window, const dovah::exceptions::form_creation_failed::error_code ec) {
       QString text = editor::localize::form_creation_error_code(ec);
       bool    should_be_impossible = false;
       switch (ec) {
@@ -43,7 +44,7 @@ namespace {
          QObject::tr("Unable to create new form. %1").arg(text)
       );
    }
-   void _report_form_renumber_error(QWidget* window, const dovah::exceptions::form_renumber_failed& ex) {
+   static void _report_form_renumber_error(QWidget* window, const dovah::exceptions::form_renumber_failed& ex) {
       using error_code = std::decay_t<decltype(ex)>::error_code;
 
       QString text;
@@ -148,9 +149,13 @@ ObjectWindow::ObjectWindow(QWidget* parent) : QWidget(parent) {
          auto* stub       = _get_selected_form();
          auto  form_types = this->ui.tree->filterInfo().form_types;
          
-         bool form_exists  = (stub != nullptr);
-         bool is_alterable = form_exists && !stub->is_none_stub();
-         bool single_type  = form_types.size() == 1;
+         bool form_exists   = (stub != nullptr);
+         bool is_alterable  = form_exists && !stub->is_none_stub();
+         bool single_type   = form_types.size() == 1;
+         bool is_deleteable = is_alterable;
+         if (is_deleteable && stub->formID == 0) {
+            is_deleteable = stub->get_owning_load_order().is_defined_in_active_file(*stub);
+         }
 
          actions.create_form->setEnabled(single_type && form_types[0] != dovah::form_type::none);
          actions.create_form->setVisible(single_type);
@@ -168,7 +173,7 @@ ObjectWindow::ObjectWindow(QWidget* parent) : QWidget(parent) {
          actions.renumber->setVisible(is_alterable);
          actions.renumber->setEnabled(is_alterable && DovahKitCore::get().is_form_defined_in_active_file(stub));
          actions.recalc_bounds->setVisible(is_alterable && dovah::form_type_is_object_with_bounds(stub->form_type));
-         actions.delete_form->setVisible(is_alterable);
+         actions.delete_form->setVisible(is_deleteable);
 
          if (single_type) {
             auto type = form_types[0];

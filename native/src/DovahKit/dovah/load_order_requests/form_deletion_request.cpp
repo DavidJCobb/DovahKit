@@ -56,6 +56,8 @@ namespace dovah {
          throw exception(error_code::no_active_file, this->target);
       if (this->target.is_hardcoded())
          throw exception(error_code::form_is_hardcoded, this->target);
+      if (this->target.formID == 0 && !this->owner.is_defined_in_active_file(this->target))
+         throw exception(error_code::cannot_delete_id_zero_form_from_dependency, this->target);
 
       this->active_file_prefix = this->owner.expected_active_file_prefix_post_save();
       

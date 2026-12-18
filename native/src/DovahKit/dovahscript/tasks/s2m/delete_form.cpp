@@ -24,6 +24,8 @@ namespace {
             return "cannot delete the form because one of the forms that uses it is of a type that DovahKit doesn't yet know how to load";
          case error_code::form_is_hardcoded:
             return "cannot delete the form because it is hardcoded";
+         case error_code::cannot_delete_id_zero_form_from_dependency:
+            return "cannot delete the form because it has form ID 0 and does not come from the active file";
       }
       return "cannot delete the form for an unknown reason";
    }

@@ -29,6 +29,10 @@ namespace dovah::exceptions {
             // One or more of the to-be-deleted forms cannot be deleted, because it is referred to by 
             // a form whose full data we failed to load.
             cannot_load_all_users_of_this_form,
+
+            // ID-zero forms cannot be overridden; therefore an ID-zero form not defined in the active 
+            // file cannot be [flagged as] deleted.
+            cannot_delete_id_zero_form_from_dependency,
          };
 
       public:

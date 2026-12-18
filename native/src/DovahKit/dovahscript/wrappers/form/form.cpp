@@ -47,6 +47,7 @@ namespace {
          auto& self = get_wrapper_for_thiscall<cls>(L);
          if (!self.stub)
             return 0;
+         api_helpers::fail_if_form_cannot_be_edited(L, self.stub);
          auto* m = new tasks::s2m::delete_form;
          m->stub = self.stub;
          send_script_task(*m);

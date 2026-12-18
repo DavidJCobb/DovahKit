@@ -616,6 +616,9 @@ void DovahKitCore::delete_form(dovah::form_stub& target, QWidget* dialog_parent)
             case error_code::cannot_load_all_users_of_this_form:
                text = tr("One of the forms that uses this form is of an unsupported type, which means that that use cannot be severed.");
                break;
+            case error_code::cannot_delete_id_zero_form_from_dependency:
+               text = tr("This form has form ID 0, so it can't be overridden. The form wasn't originally defined in the active file, so we'd have to override the form to flag it as deleted.");
+               break;
          }
          QMessageBox::critical(
             dialog_parent,
