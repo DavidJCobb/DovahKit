@@ -57,3 +57,11 @@ In general, there's a lot of jank involved in the loading of `INFO` records and 
   * If a "deleted" `INFO` override re-parents the info relative to the info's previously loaded record, then at the time that `TESTopicInfo::LoadForm` (and through it, `TESTopic::OnInfoLoaded`) is called, the info will not be removed from its previous parent, and its cached index will not be reset. This means that if the "deleted" `INFO` override specifies `PNAM` as anything other than zero or `0xFFFFFFFF`, the logic for removing the deleted info (in order to re-insert it at the desired position) will fail: an unrelated info (at the same index as the deleted info's cached index) may be removed from the current topic instead.
   
   This means that it is intrinsically unsafe to allow *both* deleting infos defined outside of the active file, *and* re-parenting infos defined outside of the active file. If a file overrides an info to re-parent it, and then the next-loaded file overrides the same info to delete it, then the info's former parent topic will have its info list mangled. (At the time of this writing, DovahKit does not impose limitations on the deletion or re-parenting of non-active-file infos.)
+
+### DovahKit's handling of info ordering
+
+The parent topic's `form_stub_addenda` stores an `ordered_child_collection`, which maintains pointers to the child INFO form-stubs.
+
+When we initially index a Topic Info stub, `file_load_order::accept_form_stub` will check if the stub is an override; if so, it removes the stub from its parent form's ordered-child collection. Then, after the stub is handled, `file_or_file_part_loader::extract_high_value_subrecords_for_stub` will read the INFO/PNAM subrecord and use that to insert the info into its parent's ordered-child collection.
+
+At save time, `file_writer::_write_child_forms_for_topic` handles saving the child Topic Infos of a given Topic (dealing only with those infos that *need* to be saved into the active file). It calls an overload of `_write_form` which takes both the form to save, and a pointer to the previous-sibling form. The previous-sibling form is ultimately passed via the form-save interface to the `TopicInfo::save` function, which writes INFO/PNAM.

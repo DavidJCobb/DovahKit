@@ -562,6 +562,8 @@ namespace dovah::tes_file_writing {
             }
 
             if constexpr (topic_info_always_writes_previous) {
+               if (!form_stub_helpers::needs_to_be_saved(*child))
+                  continue;
                this->_write_form(child, previous);
             } else {
                bool child_is_new = child->get_owning_load_order().is_defined_in_active_file(*child);
