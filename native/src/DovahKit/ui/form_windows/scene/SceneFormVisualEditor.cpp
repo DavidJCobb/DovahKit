@@ -181,7 +181,9 @@ QString SceneFormVisualEditor::referenceAliasName(uint32_t id) const {
    return "";
 }
 
-void SceneFormVisualEditor::setReadOnly(bool);
+void SceneFormVisualEditor::setReadOnly(bool v) {
+   this->_properties.read_only = true;
+}
 
 void SceneFormVisualEditor::importData() {
    this->_clear_data();
