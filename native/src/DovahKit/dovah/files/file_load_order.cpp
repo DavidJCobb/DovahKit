@@ -1568,20 +1568,31 @@ namespace dovah {
    form_stub* file_load_order::get_canonical_instance_of_singleton_form(form_type ft) const noexcept {
       if (!(form_type_info::lookup(ft).flags & form_type_info::flag::is_singleton))
          return nullptr;
-      uint16_t   length  = 0;
-      form_stub* longest = nullptr;
-      auto&      map     = this->forms_by_type[ft];
+
+      struct {
+         uint16_t   file_count  = 0;
+         uint32_t   file_offset = 0;
+         form_stub* stub        = nullptr;
+      } best_match;
+
+      const auto& map = this->forms_by_type[ft];
       for (auto pair : map) {
          auto* stub = pair.second;
          if (!stub)
             continue;
-         auto count = stub->source_file_count();
-         if (count > length) {
-            length  = count;
-            longest = stub;
+         const auto count = stub->source_file_count();
+         if (count > best_match.file_count) {
+            const auto offset = stub->get_source_file_info(-1)->offset;
+            if (offset > best_match.file_offset) {
+               best_match = {
+                  .file_count  = (uint16_t)count,
+                  .file_offset = offset,
+                  .stub        = stub,
+               };
+            }
          }
       }
-      return longest;
+      return best_match.stub;
    }
    form_stub* file_load_order::get_canonical_instance_of_singleton_form(form_type ft, bool create_if_missing) noexcept {
       const auto* self = this; // needed to disambiguate between the const and non-const overload
