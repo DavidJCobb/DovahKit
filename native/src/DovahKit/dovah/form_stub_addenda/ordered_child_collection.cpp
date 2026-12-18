@@ -80,9 +80,14 @@ namespace dovah::form_stub_addendum_types {
    }
    void ordered_child_collection::_insert_child_on_load(form_stub_passkeys::build_use_info_during_load, bool is_active_file, form_stub& child) {
       auto _insert = [&child](auto& list) {
+         //
+         // When INFO/PNAM is set to FFFFFFFF, an info will be appended to its parent 
+         // topic *unless* the info is already there (TESTopicInfo::index != 0xFFFF), 
+         // in which case it's left alone.
+         //
          auto it = std::find(list.begin(), list.end(), &child);
          if (it != list.end())
-            list.erase(it);
+            return;
          list.push_back(&child);
       };
 
@@ -126,6 +131,24 @@ namespace dovah::form_stub_addendum_types {
          // INFOs to serialize PNAM subrecords for.
          //
          std::erase(this->dependencies, &child);
+      }
+   }
+   void ordered_child_collection::_reorder_children_during_save(passkeys::reorder_children_during_save, std::vector<std::pair<form_stub*, form_stub*>>& reorderings) {
+      auto& list = this->active_file;
+      for (auto [moved, moved_after] : reorderings) {
+         auto a_it = std::find(list.begin(), list.end(), moved);
+         if (!moved_after) {
+            list.erase(a_it);
+            list.insert(list.begin(), moved);
+            continue;
+         }
+         auto p_it = list.begin();
+         if (moved_after)
+            p_it = std::find(list.begin(), list.end(), moved_after);
+
+         size_t i_prior = std::distance(list.begin(), a_it);
+         size_t i_after = std::distance(list.begin(), p_it);
+         cobb::vectors::move_item_within(list, i_prior, (int)i_after + 1);
       }
    }
 }
