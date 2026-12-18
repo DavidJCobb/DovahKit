@@ -522,86 +522,20 @@ namespace dovah::tes_file_writing {
          return;
       
       auto& group = this->open_group(tes_file_group_type::topic_children, stub->formID, tes_file_group_header::uninitialized_unknown);
-      
-      bool is_new_form = stub->get_owning_load_order().is_defined_in_active_file(*stub);
-      if (is_new_form) {
-         //
-         // If this DIAL is new -- defined in the active file -- then we don't have 
-         // to worry about the pre-active-file ordering of its INFOs.
-         //
-         for (size_t ia = 0; ia < list_a.size(); ++ia) {
-            auto* child = list_a[ia];
-            if (child->form_type != form_type::topic_info)
-               continue;
-            if (!form_stub_helpers::needs_to_be_saved(*child))
-               continue;
 
-            dovah::form_stub* previous = nullptr;
-            if (ia > 0) {
-               previous = list_a[ia - 1];
-            }
+      for (size_t ia = 0; ia < list_a.size(); ++ia) {
+         auto* child = list_a[ia];
+         if (child->form_type != form_type::topic_info)
+            continue;
+         if (!form_stub_helpers::needs_to_be_saved(*child))
+            continue;
 
-            this->_write_form(child, previous);
+         dovah::form_stub* previous = nullptr;
+         if (ia > 0) {
+            previous = list_a[ia - 1];
          }
-      } else {
-         //
-         // We're overriding this DIAL and, potentially, its INFOs. We need to compare 
-         // the order of its children from the master files to the order we wish to 
-         // serialize them in now, and write INFO/PNAM as appropriate.
-         //
-         size_t ia = 0;
-         size_t id = 0;
-         for (; ia < list_a.size(); ++ia) {
-            auto* child = list_a[ia];
-            if (child->form_type != form_type::topic_info)
-               continue;
 
-            dovah::form_stub* previous = nullptr;
-            if (ia > 0) {
-               previous = list_a[ia - 1];
-            }
-
-            if constexpr (topic_info_always_writes_previous) {
-               if (!form_stub_helpers::needs_to_be_saved(*child))
-                  continue;
-               this->_write_form(child, previous);
-            } else {
-               bool child_is_new = child->get_owning_load_order().is_defined_in_active_file(*child);
-               if (!child_is_new) {
-                  //
-                  // This INFO was originally defined in one of the master files. Its 
-                  // order may have changed.
-                  //
-                  auto it = std::find(list_d.begin(), list_d.end(), child);
-                  if (it == list_d.end()) {
-                     //
-                     // The INFO isn't newly-defined in the active file, but has been 
-                     // transplanted into this DIAL by the active file.
-                     //
-                     child_is_new = true;
-                  }
-               }
-               //
-               // Now we need to decide whether to serialize INFO/PNAM based on the info 
-               // above. Notably, if you reorder INFOs in the Creation Kit from ABCD to 
-               // ACBD, the CK actually serializes overrides for A, B, and C, even though 
-               // in theory only B and C should need changes to their PNAMs. We're not 
-               // gonna try and do that because frankly, uh, it's easier not to bother.
-               //
-               if (child_is_new) {
-                  this->_write_form(child, previous);
-               } else {
-                  if (child == list_d[id]) {
-                     if (form_stub_helpers::needs_to_be_saved(*child))
-                        this->_write_form(child);
-                  } else {
-                     child->set_edited(true); // because we have to serialize a potentially different INFO/PNAM
-                     this->_write_form(child, previous);
-                  }
-                  ++id;
-               }
-            }
-         }
+         this->_write_form(child, previous);
       }
       
       this->close_current_group();
