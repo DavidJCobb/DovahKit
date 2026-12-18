@@ -67,10 +67,6 @@ Some implications:
 
 As of this writing, DovahKit refuses to load any file containing an ID-zero record. For game-accurate behavior, we need to make the following changes:
 
-* Form-stubs currently track use info using maps that are indexed by form ID.[^use-info-by-form-id] This needs to change to index the maps by form-stub pointers instead, so that a form being used by multiple ID-zero forms can tell those forms apart.
-
-  * This is the harder change to make.
-
 * `file_load_order` needs to store two `std::vector<form_stub*>`s: one for all ID-zero forms, and one for ID-zero forms created or overridden by the active file. (Remember: ID-zero singleton forms can be overridden.) The former vector should be considered the owner of those pointers.
 
 * File-save code needs to save forms contained in the "active-file ID-zero forms" list.
@@ -81,38 +77,8 @@ As of this writing, DovahKit refuses to load any file containing an ID-zero reco
 
 * We need to disallow overriding ID-zero forms unless they are singleton forms.
 
-* We need to disallow editing any form to use an ID-zero form.
-
-  * The UI needs to hide ID-zero forms from any widgets that are used to set a form use (e.g. `DKFormPicker` as well as numerous bespoke UI models).
-  
-  * All setters in Dovahscript that can assign to a form-use need to raise a Lua error when assigning an ID-zero form to the form-use.
-  
-  * `form_reference_t` should probably `assert` that it's not being set to an ID-zero form.
-
 DovahKit will need to special-case form ID zero: we don't want lookups by ID to find these forms, and we need to allow multiple forms to share ID zero.
 
-[^use-info-by-form-id]: This is done so that we can handle dangling uses as easily as possible. We read use info on multiple threads; for any given form, we gather all outbound uses and create use info entries with the used form ID as the key. After outbound use info is built with multiple threads, the main thread loops over all forms to make that use info bidirectional, and to create placeholder "none-stubs" to serve as the used-forms for any dangling uses. Therefore we need to be able to store use info even when there is no used form-stub. We only need to store that during the use-info-build process, but the way it's currently implemented is to store all use info on the form stub, by form ID.
-    
-    The consequence this has for handling ID-zero forms is that the use info system can't distinguish between different ID-zero forms. If a form is used by multiple ID-zero forms, it can't properly track use info for all of them.
+There are a few cases that I make no attempt to handle:
 
-The use-info change will be the hardest to make. We need to do this:
-
-* UIB worker threads need to store a `std::map<form_stub*, std::pair<bare_form_id_t, size_t>>` i.e. a map of dangling uses (key type is the user-form; value type is the used form ID and the use count).
-
-* UIB interface must be constructed with a reference to a "context" object, which in turn must have a reference to the worker thread.
-
-* `form_stub::build_outbound_refs` must be passed a reference to the "context" object, and use that to construct the UIB interface.
-
-* UIB interface `commit` must do the form ID lookup (move it out of `form_stub::_add_outbound_reference`, and delete the form ID overload for that function).
-
-  * For performance's sake, we want to skip the form ID lookup if we're amending an existing use-info entry on the form stub that already has the form pointer. This means accessing the `form_stub::outbound` map directly.
-
-* If UIB `commit` form ID lookup fails, UIB must write the use into the worker thread's dangling-use map (accessed via the UIB context).
-
-* `file_load_order::_build_none_stubs` must loop over each worker thread's dangling-use maps, lookup-or-create none-stubs for the used IDs, and create use info entries on both the user and used forms. It must then clear those maps (so we don't accidentally have that state bleed through unloading one set of files and loading a new set of files with the same `file_load_order`).
-
-* Then, finally, we can restructure use info to treat other-side form-stub pointers as keys, rather than form IDs, and we can remove the `other` field from use info entries. This will force changes to all code that accesses use info, as well as changes to file-save code (forms that are discarded during save must have uses severed *before* the discard; use info keys will no longer need to be adjusted when forms are renumbered individually *or* en masse after converting to/from ESL; etc.).
-
-I want to store dangling uses on the UIB worker threads so that I don't have to do thread-locking every time we commit outbound uses. If we create none-stubs on demand, then every form ID lookup in UIB `commit` has to lock, which means that building outbound uses in parallel will be less effective.
-
-Those changes need to happen before the other work to support ID-zero forms.
+* I have no idea how a Camera Path or Idle being ID-zero will affect the logic for loading or saving those trees. I make no attempt to preserve ordering with respect to ID-zero forms.

@@ -17,6 +17,7 @@ namespace dovah {
          owner.stub.replace_outbound_reference(this->stub, set_to, this->use_info_flags);
       }
       this->stub = set_to;
+      assert((!set_to || set_to->formID != 0) && "Uses of ID-zero forms cannot be serialized!");
    }
    void form_reference_t::set(loaded_forms::Form& owner, const form_reference_t& set_to) {
       this->set(owner, set_to.stub);
@@ -28,6 +29,7 @@ namespace dovah {
    }
    void form_reference_t::unmanaged_set(form_stub* set_to) {
       this->stub = set_to;
+      assert((!set_to || set_to->formID != 0) && "Uses of ID-zero forms cannot be serialized!");
    }
    
    void clear_form_reference_list(std::vector<form_reference_t>& list, loaded_forms::Form& owner) {
