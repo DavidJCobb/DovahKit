@@ -31,17 +31,6 @@ namespace {
    // partial record; however, I've seen reports of bugs (e.g. CELLs' refs failing to 
    // load) when this is done, so I want to test it extensively before I make use of it.
    constexpr const bool enable_partial_flagged_containers = false;
-
-   // If this is set to `true`, then when saving a DIAL and its child INFOs, we'll eagerly 
-   // reorder to-be-saved INFOs if they are ID-zero or have an ID-zero previous sibling: 
-   // to-be-saved ID-zero INFOs will be forced to the end of the list, and any other INFO 
-   // that has an ID-zero previous sibling will be moved backward within the parent DIAL 
-   // until it doesn't anymore.
-   // 
-   // If this is set to `false`, we use a much more complicated process which attempts to 
-   // maintain the original INFO ordering as much as possible, taking advantage of the 
-   // "unchanged" sentinel value in INFO/PNAM whenever it is viable to do so.
-   constexpr const bool force_id_zero_topic_infos_to_end = true;
 }
 
 namespace {
@@ -532,169 +521,40 @@ namespace dovah::tes_file_writing {
 
       std::optional<std::vector<std::pair<dovah::form_stub*, dovah::form_stub*>>> reordered_infos; // { reordered_info, placed_after }
 
-      if constexpr (force_id_zero_topic_infos_to_end) {
-         form_stub* last_non_id_zero    = nullptr;
-         bool       any_id_zero_to_save = false;
-         for(form_stub* child : list) {
+      form_stub* last_non_id_zero    = nullptr;
+      bool       any_id_zero_to_save = false;
+      for(form_stub* child : list) {
+         if (child->form_type != form_type::topic_info)
+            continue;
+         const bool child_is_id_zero = child->formID;
+         if (form_stub_helpers::needs_to_be_saved(*child)) {
+            if (child_is_id_zero)
+               any_id_zero_to_save = true;
+            else
+               this->_write_form(child, last_non_id_zero);
+         }
+         if (!child_is_id_zero)
+            last_non_id_zero = child;
+      }
+      if (any_id_zero_to_save) {
+         //
+         // Loop the list in reverse order, so that the ID-zero forms can be appended after 
+         // the last non-ID-zero form and still (probably) end up with the right ordering 
+         // relative to one another.
+         //
+         bool first = true;
+         reordered_infos.emplace();
+         for (auto it = list.rbegin(); it != list.rend(); ++it) {
+            form_stub* child = *it;
             if (child->form_type != form_type::topic_info)
                continue;
-            const bool child_is_id_zero = child->formID;
-            if (form_stub_helpers::needs_to_be_saved(*child)) {
-               if (child_is_id_zero)
-                  any_id_zero_to_save = true;
-               else
-                  this->_write_form(child, last_non_id_zero);
-            }
-            if (!child_is_id_zero)
-               last_non_id_zero = child;
+            if (!form_stub_helpers::needs_to_be_saved(*child))
+               continue;
+            if (child->formID != 0)
+               continue;
+            this->_write_form(child, last_non_id_zero);
+            (*reordered_infos).push_back({ child, last_non_id_zero });
          }
-         if (any_id_zero_to_save) {
-            //
-            // Loop the list in reverse order, so that the ID-zero forms can be appended after 
-            // the last non-ID-zero form and still (probably) end up with the right ordering 
-            // relative to one another.
-            //
-            bool first = true;
-            reordered_infos.emplace();
-            for (auto it = list.rbegin(); it != list.rend(); ++it) {
-               form_stub* child = *it;
-               if (child->form_type != form_type::topic_info)
-                  continue;
-               if (!form_stub_helpers::needs_to_be_saved(*child))
-                  continue;
-               if (child->formID != 0)
-                  continue;
-               this->_write_form(child, last_non_id_zero);
-               (*reordered_infos).push_back({ child, last_non_id_zero });
-            }
-         }
-      } else {
-         //
-         // Try to maintain the correct ordering of infos even when ID-zero infos are present 
-         // within the list. This is more complicated, because infos specify their positions 
-         // within the parent topic via the ID of their previous-sibling infos (writing that 
-         // into INFO/PNAM), which, of course, doesn't work if the previous-sibling info is 
-         // an ID-zero form.
-         // 
-         // We'll need to split the list into three portions:
-         // 
-         //  - Forms at the start of the list which were all present before the active file 
-         //    was loaded, and whose ordering has not been changed by the active file.
-         // 
-         //  - Forms in the middle, not part of the above or below criteria.
-         // 
-         //  - Forms at the end of the list which were all created by the active file. (Note 
-         //    that this implies they will all be saved.)
-         // 
-         // The leading portion of the list can take advantage of the fact that INFO/PNAM has 
-         // a sentinel value (FFFFFFFF) that means "unchanged." Hypothetically, we could use 
-         // that value for every single info in the leading portion of the list. However, it 
-         // feels cleanest to give each INFO an actual defined previous sibling, so we'll use 
-         // "unchanged" only for those infos within this portion of the list whose previous 
-         // siblings are ID-zero forms.
-         // 
-         // The trailing portion of the list can actually behave the same way, because if an 
-         // info doesn't yet have a parent (i.e. if we're loading it for the first time), the 
-         // "unchanged" value behaves as "append to the end."
-         // 
-         // The middle portion is the tricky part: this portion consists of both those infos 
-         // that have been explicitly reordered by the active file, and new active-file infos 
-         // that are intermingled among pre-existing infos. (If an info has been overridden 
-         // and re-parented by the active file, it could conceivably also end up here.) We 
-         // can't use "unchanged" on these infos and get a meaningful result, so if one of 
-         // these infos has an ID-zero previous sibling, we'll have to forcibly re-order that 
-         // info at save time, by moving it backward so that it has a non-ID-zero previous 
-         // sibling (or, failing that, no previous sibling at all).
-         // 
-         // So let's start with the lambdas for processing each portion of the list, along 
-         // with a state variable they'll share.
-         //
-         form_stub* last_non_id_zero = nullptr;
-         auto _write_infos_using_unchanged = [this, &list, &last_non_id_zero](size_t start, size_t end) {
-            for (size_t i = start; i < end; ++i) {
-               form_stub* child = list[i];
-               if (child->form_type != form_type::topic_info)
-                  continue;
-               if (form_stub_helpers::needs_to_be_saved(*child)) {
-                  form_stub* previous = nullptr;
-                  if (i > 0) {
-                     previous = list[i - 1];
-                  }
-                  if (previous && previous->formID == 0) {
-                     this->_write_form(child); // set INFO/PNAM to FFFFFFFF
-                  } else {
-                     this->_write_form(child, previous);
-                  }
-               }
-               if (child->formID != 0)
-                  last_non_id_zero = child;
-            }
-         };
-         auto _write_infos_with_reordering = [this, &list, &last_non_id_zero, &reordered_infos](size_t start, size_t end) {
-            for (size_t i = start; i < end; ++i) {
-               form_stub* child = list[i];
-               if (child->form_type != form_type::topic_info)
-                  continue;
-               if (form_stub_helpers::needs_to_be_saved(*child)) {
-                  form_stub* previous = nullptr;
-                  if (i > 0) {
-                     previous = list[i - 1];
-                  }
-                  if (previous && previous->formID == 0) {
-                     this->_write_form(child, last_non_id_zero);
-                     //
-                     // Let's remember which infos we've reordered, and to where, so we can 
-                     // update the ordered-child-collection's active-file list once we're 
-                     // done with this topic.
-                     //
-                     // BUG: If there's a consecutive run of ID-zero infos, those'll be saved 
-                     // with their relative ordering (i.e. w.r.t. one another) reversed. To 
-                     // avoid that, I'd have to scan ahead to check for such a run, and handle 
-                     // it specially. I do not care enough about ID-zero forms to do this. If 
-                     // someone is actually creating files with ID-zero topic infos, then they 
-                     // are a horrible reprobate and they deserve what they get.
-                     //
-                     if (!reordered_infos.has_value())
-                        reordered_infos.emplace();
-                     (*reordered_infos).push_back({ child, last_non_id_zero });
-                  } else {
-                     this->_write_form(child, previous);
-                  }
-               }
-               if (child->formID != 0)
-                  last_non_id_zero = child;
-            }
-         };
-         //
-         // Next, let's find out where each portion starts and ends.
-         //
-         size_t ordering_unchanged_up_to = 0;
-         {
-            const auto&  list_a = list;
-            const auto&  list_d = occ.get_master_list();
-            const size_t size   = std::min(list_a.size(), list_d.size());
-            for (size_t i = 0; i < size; ++i) {
-               if (list_a[i] != list_d[i]) {
-                  ordering_unchanged_up_to = i;
-                  break;
-               }
-            }
-         }
-         ptrdiff_t all_forms_past_here_are_new = list.size();
-         for (ptrdiff_t i = list.size(); i >= ordering_unchanged_up_to; --i) {
-            auto* stub = list[i - 1];
-            if (this->owner.is_defined_in_active_file(*stub)) {
-               all_forms_past_here_are_new = i - 1;
-            } else {
-               break;
-            }
-         }
-         //
-         // Now let's go!
-         //
-         _write_infos_using_unchanged(0, ordering_unchanged_up_to);
-         _write_infos_with_reordering(ordering_unchanged_up_to, all_forms_past_here_are_new);
-         _write_infos_using_unchanged(all_forms_past_here_are_new, list.size());
       }
       
       this->close_current_group();
