@@ -575,7 +575,7 @@ namespace dovah {
 
       uint32_t formID;
       auto     result = this->local_formID_to_global_formID(stub, formID);
-      if (result != form_id_status::valid || formID == 0) {
+      if (result != form_id_status::valid) {
          using error_type = dovah::notices::file_load_errors::form_id_is_invalid;
 
          auto problem = error_type::problem_code::unknown;
