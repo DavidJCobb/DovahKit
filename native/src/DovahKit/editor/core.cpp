@@ -758,6 +758,8 @@ bool DovahKitCore::try_compact_form_ids(bool only_move_if_out_of_range, bool all
 
       // decide whether to move:
       [only_move_if_out_of_range, allow_bees, form_id_to_record_id_mask](const dovah::form_stub& stub) {
+         if (stub.formID == 0)
+            return false;
          if (only_move_if_out_of_range) {
             uint32_t masked = stub.formID & form_id_to_record_id_mask;
             if (masked <= 0xFFF)
@@ -811,6 +813,8 @@ bool DovahKitCore::try_move_form_ids_out_of_hardcoded_ambiguous_range() {
 
       // decide whether to move:
       [form_id_to_record_id_mask](const dovah::form_stub& stub) {
+         if (stub.formID == 0)
+            return false;
          return (stub.formID & form_id_to_record_id_mask) <= dovah::max_hardcoded_form_id;
       },
 

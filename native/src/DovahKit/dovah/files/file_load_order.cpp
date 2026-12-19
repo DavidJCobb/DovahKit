@@ -1855,6 +1855,8 @@ namespace dovah {
       }
       for (auto* stub : this->id_zero_forms.active) {
          assert(!!stub);
+         if (stub->form_type != form_type)
+            continue;
          if (stub->get_file_at_index(0) == this->active_file)
             continue;
          if (functor(stub))
@@ -1897,6 +1899,8 @@ namespace dovah {
          }
          for (auto* stub : this->id_zero_forms.all) {
             assert(!!stub);
+            if (stub->form_type != form_type)
+               continue;
             if (form_stub_helpers::needs_to_be_saved(*stub))
                if (functor(stub))
                   return true;
@@ -1918,6 +1922,8 @@ namespace dovah {
          }
          for (auto* stub : this->id_zero_forms.active) {
             assert(!!stub);
+            if (stub->form_type != form_type)
+               continue;
             if (stub->is_edited() || stub->file_list_includes(this->active_file))
                if (functor(stub))
                   return true;
