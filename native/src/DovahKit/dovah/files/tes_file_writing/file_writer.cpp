@@ -286,7 +286,7 @@ namespace dovah::tes_file_writing {
       loaded->save(record, intfc);
       this->_current_target = nullptr;
       {
-         auto& write_info = this->fixup_data.form_stubs[stub->formID];
+         auto& write_info = this->fixup_data.form_stubs[stub];
          write_info.stub   = stub;
          write_info.offset = this->get_stream_position(); // we haven't closed the record yet, so this is still at the start of where we're about to write the record
          std::vector<bare_form_id_t>* uses_to_sever = nullptr;
@@ -1010,12 +1010,10 @@ namespace dovah::tes_file_writing {
    }
 
    const file_writer::form_stub_write_info* file_writer::get_write_info_for_stub(const form_stub& stub) const noexcept {
-      auto& list = this->fixup_data.form_stubs;
-      for (auto& pair : list) {
-         auto& entry = pair.second;
-         if (entry.stub == &stub)
-            return &entry;
-      }
+      auto& map = this->fixup_data.form_stubs;
+      auto  it  = map.find(const_cast<form_stub*>(&stub));
+      if (it != map.end())
+         return &it->second;
       return nullptr;
    }
 }

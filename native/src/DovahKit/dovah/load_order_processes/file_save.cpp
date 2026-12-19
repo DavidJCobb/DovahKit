@@ -294,27 +294,11 @@ namespace dovah::load_order_processes {
                entry.formID = new_prefix.coerce_form_id(entry.formID);
             }
          }
-         //
-         // And the file-writer's state, since that gets used to deal with forms that 
-         // weren't saved and thus need to be deleted.
-         //
-         {
-            std::unordered_map<bare_form_id_t, writer_type::form_stub_write_info> remapped_write_info;
-            for (auto& pair : writer.fixup_data.form_stubs) {
-               auto* stub = pair.second.stub;
-               if (stub) {
-                  remapped_write_info[stub->formID] = std::move(pair.second);
-               }
-            }
-            writer.fixup_data.form_stubs = std::move(remapped_write_info);
-         }
       }
    }
    void file_save::_post_save_form_stub_file_info_update(writer_type& writer) {
       auto& active_file = *active_load_order.active_file;
-      for (auto& pair : writer.fixup_data.form_stubs) {
-         auto& info = pair.second;
-         auto* stub = info.stub;
+      for (auto& [stub, info] : writer.fixup_data.form_stubs) {
          stub->_set_source_file_offset(active_file, info.offset);
          stub->_modify_source_file_record_flags(active_file, 0xFFFFFFFF,        false); // clear...
          stub->_modify_source_file_record_flags(active_file, info.record_flags, true);  // ...so we can replace
@@ -396,11 +380,9 @@ namespace dovah::load_order_processes {
       // in an active file that was just converted to LE).
       //
       std::vector<form_stub*> stubs_to_remove;
-      for (auto& pair : active_load_order.active_file_forms) {
-         bare_form_id_t id = pair.first;
-         if (!writer.fixup_data.form_stubs.contains(id))
-            stubs_to_remove.push_back(pair.second); // removing can invalidate iterators, which would break this loop
-      }
+      for (auto& [_, stub] : active_load_order.active_file_forms)
+         if (!writer.fixup_data.form_stubs.contains(stub))
+            stubs_to_remove.push_back(stub); // removing can invalidate iterators, which would break this loop
       //
       // If a none-stub exists solely within the active file (i.e. the none-stub is the 
       // product of dangling uses inbound from active-file forms only), then the none-stub 

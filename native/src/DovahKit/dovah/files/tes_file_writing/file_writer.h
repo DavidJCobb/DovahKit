@@ -114,7 +114,7 @@ namespace dovah {
                   uint32_t      value  = 0;
                   file_offset_t offset = 0;
                } record_and_group_count;
-               std::unordered_map<bare_form_id_t, form_stub_write_info> form_stubs;
+               std::unordered_map<form_stub*, form_stub_write_info> form_stubs;
                std::unordered_map<form_stub*, std::vector<bare_form_id_t>> uses_to_sever;
             } fixup_data;
             
