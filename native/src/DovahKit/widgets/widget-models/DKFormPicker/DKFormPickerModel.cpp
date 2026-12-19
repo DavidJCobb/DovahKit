@@ -99,6 +99,27 @@ namespace ui::impl::DKFormPicker {
             emit itemExclusionStateChanged(*item, item->default_exclude_from_listings);
          }
       });
+      QObject::connect(&editor, &DovahKitCore::formRenumbered, this, [this](dovah::form_stub* stub, dovah::bare_form_id_t old_id, dovah::bare_form_id_t new_id) {
+         //
+         // If a form is ID-zero, we exclude it by default. If it's renumbered, we should 
+         // recheck its exclusions.
+         //
+         if (old_id != 0)
+            return;
+         auto it = std::find_if(
+            this->_forms.begin(),
+            this->_forms.end(),
+            [stub](const item_type* item) {
+               return item->stub == stub;
+            }
+         );
+         if (it == this->_forms.end())
+            return;
+         auto* item = *it;
+         if (item->recheck_default_exclude_from_listings()) {
+            emit itemExclusionStateChanged(*item, item->default_exclude_from_listings);
+         }
+      });
       //
       this->_rebuild(); // since this model can be instantiated after data has been loaded
    }
