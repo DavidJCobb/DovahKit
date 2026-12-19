@@ -287,7 +287,6 @@ namespace dovah::tes_file_writing {
       this->_current_target = nullptr;
       {
          auto& write_info = this->fixup_data.form_stubs[stub];
-         write_info.stub   = stub;
          write_info.offset = this->get_stream_position(); // we haven't closed the record yet, so this is still at the start of where we're about to write the record
          std::vector<bare_form_id_t>* uses_to_sever = nullptr;
          for (auto& [used_form, _] : stub->outbound) {
@@ -1007,13 +1006,5 @@ namespace dovah::tes_file_writing {
       }
       this->source.get_save_interface(*this).update_path(desired, this->path); // if the rename fails, then we want to set the saved file's path to the file path used when saving
       return !code;
-   }
-
-   const file_writer::form_stub_write_info* file_writer::get_write_info_for_stub(const form_stub& stub) const noexcept {
-      auto& map = this->fixup_data.form_stubs;
-      auto  it  = map.find(const_cast<form_stub*>(&stub));
-      if (it != map.end())
-         return &it->second;
-      return nullptr;
    }
 }

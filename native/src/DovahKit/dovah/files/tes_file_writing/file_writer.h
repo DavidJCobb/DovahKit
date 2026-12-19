@@ -42,7 +42,6 @@ namespace dovah {
                //
                // This data should be transplanted into a form_stub after the full file write is complete.
                //
-               form_stub*    stub         = nullptr;
                uint32_t      record_flags = 0; // preserved for the case of a form being added to the active file because a child record needed saving
                file_offset_t offset       = 0;
             };
@@ -141,8 +140,6 @@ namespace dovah {
             void update_source_file_header();
             void close();
             bool post_save_rename(const std::filesystem::path& desired);
-
-            const form_stub_write_info* get_write_info_for_stub(const form_stub&) const noexcept;
       };
    }
 }
