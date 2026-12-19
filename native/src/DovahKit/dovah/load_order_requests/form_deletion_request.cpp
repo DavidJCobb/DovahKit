@@ -284,12 +284,17 @@ namespace dovah {
          this->_prep_for_delete(*stub, false);
          //
          auto formID = stub->formID;
-         if (formID < lowestID)
-            lowestID = formID;
-         this->owner.forms.erase(formID);
-         this->owner.forms_by_type[stub->form_type].erase(formID);
-         this->owner.active_file_forms.erase(formID);
-         this->owner.active_file_forms_by_type[stub->form_type].erase(formID);
+         if (formID != 0) {
+            if (formID < lowestID)
+               lowestID = formID;
+            this->owner.forms.erase(formID);
+            this->owner.forms_by_type[stub->form_type].erase(formID);
+            this->owner.active_file_forms.erase(formID);
+            this->owner.active_file_forms_by_type[stub->form_type].erase(formID);
+         } else {
+            std::erase(this->owner.id_zero_forms.all,    stub);
+            std::erase(this->owner.id_zero_forms.active, stub);
+         }
          //
          delete stub;
       }

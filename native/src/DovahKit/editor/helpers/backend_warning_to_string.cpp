@@ -103,6 +103,35 @@ namespace editor_helpers {
                "loaded by Skyrim Special Edition."
             ).arg(overridden_form).arg(overridden_file).arg(overriding_file);
          }
+         if (auto* casted = cobb::dynamic_fast_cast<const file_load_warnings::form_has_form_id_zero*>(&warning)) {
+            auto form = form_identifiers_to_string(&casted->stub);
+            auto file = QString::fromStdString(casted->source_file);
+
+            const auto ft = casted->stub.form_type;
+            if (ft == dovah::form_type::topic_info) {
+               return QObject::tr(
+                  "File %2 contains Topic Info %1, which has form ID zero. When forms with ID zero are defined "
+                  "outside of the active file, they cannot be overridden. Additionally, DovahKit may not be able "
+                  "to perfectly maintain the ordering of Topic Infos within a Topic when one of the Topic Infos "
+                  "has form ID zero."
+               ).arg(form).arg(file);
+            }
+            if (dovah::form_type_info::lookup(ft).flags & dovah::form_type_info::flag::is_singleton) {
+               return QObject::tr(
+                  "File %2 contains form %1, which has form ID zero. Records of this type do technically function "
+                  "properly even if they use form ID zero, but in general, using form ID zero for anything is not "
+                  "recommended."
+               ).arg(form).arg(file);
+            }
+
+            return QObject::tr(
+               "File %2 contains form %1, which has form ID zero. When forms with ID zero are defined "
+               "outside of the active file, they cannot be overridden. Additionally, although the game "
+               "engine will load forms with ID zero, some parts of the engine assume that forms will "
+               "never have ID zero, and the game's save file format can't reliably handle form ID zero. "
+               "If this form is defined in the active file, you should renumber it to something else."
+            ).arg(form).arg(file);
+         }
          if (auto* casted = cobb::dynamic_fast_cast<const file_load_warnings::form_initial_record_is_partial*>(&warning)) {
             auto subject = QString("[%1:%2]")
                .arg(editor_helpers::form_type_name_to_string(casted->record.form_type))

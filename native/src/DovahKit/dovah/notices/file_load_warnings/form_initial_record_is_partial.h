@@ -1,6 +1,5 @@
 #pragma once
 #include <cstdint>
-#include <optional>
 #include "../base_file_load_warning.h"
 #include "../../bare_form_id_t.h"
 #include "../../form_types.h"

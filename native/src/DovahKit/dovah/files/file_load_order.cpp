@@ -50,6 +50,7 @@
 #include "../notices/file_load_errors/form_override_has_type_mismatch.h"
 #include "../notices/file_load_warnings/esl_defined_an_interior_cell.h"
 #include "../notices/file_load_warnings/esl_defined_interior_cell_is_overridden.h"
+#include "../notices/file_load_warnings/form_has_form_id_zero.h"
 #include "../notices/file_load_warnings/form_initial_record_is_partial.h"
 #include "../notices/file_load_warnings/form_override_has_armo_arma_mismatch.h"
 #include "../notices/file_load_warnings/game_setting_has_multiple_records_in_a_file.h"
@@ -117,6 +118,11 @@ namespace dovah {
       this->active_file_forms.clear();
       for (auto& m : this->active_file_forms_by_type)
          m.clear();
+      //
+      for (auto* stub : this->id_zero_forms.all)
+         if (stub)
+            delete stub;
+      this->id_zero_forms = {};
       //
       for (auto* f : this->files)
          delete f;
@@ -228,16 +234,21 @@ namespace dovah {
       auto& builders = this->use_info_build_threads;
       {
          auto guard     = std::lock_guard(this->use_info_build_threads_lock);
-         auto count_per = this->forms.size() / builders.size();
+         auto count_per = (this->forms.size() + this->id_zero_forms.all.size()) / builders.size();
          for (auto& entry : builders) {
             entry = new tes_file_reading::threaded_load_order_use_info_builder;
             entry->reserve(count_per + 1);
          }
       }
       int which_thread = 0;
-      // Inbound first, since we can multi-thread that
+      // Outbound first, since we can multi-thread that
       for (auto it = this->forms.begin(); it != this->forms.end(); ++it) {
          form_stub* stub = it->second;
+         builders[which_thread]->add_to_queue(stub);
+         if (++which_thread >= this->use_info_build_threads.size())
+            which_thread = 0;
+      }
+      for (auto* stub : this->id_zero_forms.all) {
          builders[which_thread]->add_to_queue(stub);
          if (++which_thread >= this->use_info_build_threads.size())
             which_thread = 0;
@@ -292,6 +303,11 @@ namespace dovah {
       }
       for (auto& pair : this->forms) {
          auto* stub = pair.second;
+         if (!stub || stub->form_type == form_type::none) // none-type forms (which are usually, but not always, none-stubs) should never have outbound references, so we can skip them
+            continue;
+         stub->send_inbound_refs({});
+      }
+      for (auto* stub : this->id_zero_forms.all) {
          if (!stub || stub->form_type == form_type::none) // none-type forms (which are usually, but not always, none-stubs) should never have outbound references, so we can skip them
             continue;
          stub->send_inbound_refs({});
@@ -595,12 +611,24 @@ namespace dovah {
 
       auto* new_parent = stub->get_parent_form();
 
+      const bool is_singleton_form = (form_type_info::lookup(stub->form_type).flags & form_type_info::flag::is_singleton);
+
       form_stub* existing_form = nullptr;
-      {
+      if (formID) {
          auto it = this->forms.find(formID);
          if (it != this->forms.end()) {
             existing_form = it->second;
          }
+      } else if (is_singleton_form) {
+         //
+         // ID-zero forms only override if they're singletons.
+         //
+         auto& list = this->id_zero_forms.all;
+         auto  it   = std::find_if(list.begin(), list.end(), [stub](form_stub* prior) {
+            return prior->form_type == stub->form_type;
+         });
+         if (it != list.end())
+            existing_form = *it;
       }
 
       if (existing_form) { // is this an override?
@@ -798,6 +826,10 @@ namespace dovah {
       // of the branches above, we may have deleted the input stub and switched it out for the existing stub 
       // which it overrides, so from this point forward we can't delete the stub.
       // 
+      if (formID == 0) {
+         notices::file_load_warnings::form_has_form_id_zero notice(*stub);
+         this->_log_warning(notice);
+      }
       if (stub->form_type == form_type::cell) {
          //
          // Manage the persistent cell for this cell's parent world:
@@ -825,15 +857,22 @@ namespace dovah {
       //
       if (this->active_file) {
          if (stub->file_list_includes(this->active_file)) {
-            this->active_file_forms[formID] = stub;
-            auto& at = this->active_file_forms_by_type[stub->form_type];
-            at[formID] = stub;
+            if (formID != 0) {
+               this->active_file_forms[formID] = stub;
+               auto& at = this->active_file_forms_by_type[stub->form_type];
+               at[formID] = stub;
+            } else {
+               auto& list = this->id_zero_forms.active;
+               auto  it   = std::find(list.begin(), list.end(), stub);
+               if (it == list.end())
+                  list.push_back(stub);
+            }
          }
       }
       //
       // Special-case behaviors.
       //
-      if (form_type_info::lookup(stub->form_type).flags & form_type_info::flag::is_singleton) {
+      if (is_singleton_form) {
          //
          // There are a limited number of form types in Bethesda RPGs that are handled specially: the 
          // game will only ever create one instance of the form in question, and all subsequent records 
@@ -1139,19 +1178,31 @@ namespace dovah {
       //
       // Now move the form stub within the load order's maps.
       //
-      auto _extract = [this, old_id, new_id](map_of_forms& map) {
-         auto node  = map.extract(old_id);
-         if (node.empty())
-            return;
-         node.key() = new_id;
-         map.insert(std::move(node));
-      };
-      auto form_type = stub.form_type;
-      auto guard = std::lock_guard(this->forms_lock);
-      _extract(this->forms);
-      _extract(this->forms_by_type[form_type]);
-      _extract(this->active_file_forms);
-      _extract(this->active_file_forms_by_type[form_type]);
+      const auto form_type = stub.form_type;
+      const auto guard     = std::lock_guard(this->forms_lock);
+      if (old_id != 0) {
+         auto _extract = [this, old_id, new_id](map_of_forms& map) {
+            auto node = map.extract(old_id);
+            if (node.empty())
+               return;
+            node.key() = new_id;
+            map.insert(std::move(node));
+         };
+         _extract(this->forms);
+         _extract(this->forms_by_type[form_type]);
+         _extract(this->active_file_forms);
+         _extract(this->active_file_forms_by_type[form_type]);
+      } else {
+         const bool was_present = std::erase(this->id_zero_forms.all,    &stub) > 0;
+         const bool was_active  = std::erase(this->id_zero_forms.active, &stub) > 0;
+         assert(was_present && "How was an ID-zero form not present in our ID-zero form storage?");
+         this->forms[new_id] = &stub;
+         this->forms_by_type[form_type][new_id] = &stub;
+         if (was_active) {
+            this->active_file_forms[new_id] = &stub;
+            this->active_file_forms_by_type[form_type][new_id] = &stub;
+         }
+      }
    }
    void file_load_order::_renumber_game_setting(loaded_game_setting& entry, bare_form_id_t new_id) {
       using exception  = exceptions::game_setting_renumber_failed;
@@ -1555,8 +1606,12 @@ namespace dovah {
 
    uint32_t file_load_order::count_forms_of_type(form_type ft) const noexcept {
       if (decltype(this->forms_by_type)::supports_form_type(ft)) {
-         auto& list = this->forms_by_type[ft];
-         return list.size();
+         auto& list  = this->forms_by_type[ft];
+         auto  total = list.size();
+         for (auto* stub : this->id_zero_forms.all)
+            if (stub->form_type == ft)
+               ++total;
+         return total;
       }
       return 0;
    }
@@ -1575,23 +1630,32 @@ namespace dovah {
          form_stub* stub        = nullptr;
       } best_match;
 
-      const auto& map = this->forms_by_type[ft];
-      for (auto pair : map) {
-         auto* stub = pair.second;
+      auto _check_stub = [&best_match](form_stub* stub) {
          if (!stub)
-            continue;
+            return;
          const auto count = stub->source_file_count();
-         if (count > best_match.file_count) {
-            const auto offset = stub->get_source_file_info(-1)->offset;
-            if (offset > best_match.file_offset) {
-               best_match = {
-                  .file_count  = (uint16_t)count,
-                  .file_offset = offset,
-                  .stub        = stub,
-               };
-            }
-         }
+         if (count < best_match.file_count)
+            return;
+         const auto offset = stub->get_source_file_info(-1)->offset;
+         if (offset <= best_match.file_offset)
+            return;
+         best_match = {
+            .file_count  = (uint16_t)count,
+            .file_offset = offset,
+            .stub        = stub,
+         };
+      };
+
+      const auto& map = this->forms_by_type[ft];
+      for (auto [_, stub] : map) {
+         _check_stub(stub);
       }
+      for (auto* stub : this->id_zero_forms.all) {
+         if (stub->form_type != ft)
+            continue;
+         _check_stub(stub);
+      }
+
       return best_match.stub;
    }
    form_stub* file_load_order::get_canonical_instance_of_singleton_form(form_type ft, bool create_if_missing) noexcept {
@@ -1641,11 +1705,17 @@ namespace dovah {
          auto& list = this->forms_by_type[formType];
          for (auto it = list.begin(); it != list.end(); ++it) {
             auto* stub = it->second;
-            if (!stub)
-               continue;
+            assert(!!stub);
             if (functor(stub))
                return true;
          }
+      }
+      for (auto* stub : this->id_zero_forms.all) {
+         assert(!!stub);
+         if (stub->form_type != formType)
+            continue;
+         if (functor(stub))
+            return true;
       }
       return false;
    }
@@ -1661,12 +1731,17 @@ namespace dovah {
       uint32_t total = 0;
       for (auto& map : this->active_file_forms_by_type)
          total += map.size();
+      total += this->id_zero_forms.active.size();
       return total;
    }
    bool file_load_order::active_file_has_forms_of_type(enum form_type form_type) const noexcept {
       if (decltype(this->forms_by_type)::supports_form_type(form_type)) {
          auto& list = this->active_file_forms_by_type[form_type];
-         return !list.empty();
+         if (!list.empty())
+            return true;
+         for (auto* stub : this->id_zero_forms.active)
+            if (stub->form_type == form_type)
+               return true;
       }
       return false;
    }
@@ -1732,8 +1807,12 @@ namespace dovah {
       auto& list = this->active_file_forms;
       for (auto& pair : list) {
          auto* stub = pair.second;
-         if (!stub)
-            continue;
+         assert(!!stub);
+         if (functor(stub))
+            return true;
+      }
+      for (auto* stub : this->id_zero_forms.active) {
+         assert(!!stub);
          if (functor(stub))
             return true;
       }
@@ -1744,7 +1823,13 @@ namespace dovah {
          auto& list = this->active_file_forms_by_type[form_type];
          for (auto it = list.begin(); it != list.end(); ++it) {
             auto* stub = it->second;
-            if (!stub)
+            assert(!!stub);
+            if (functor(stub))
+               return true;
+         }
+         for (auto* stub : this->id_zero_forms.active) {
+            assert(!!stub);
+            if (stub->form_type != form_type)
                continue;
             if (functor(stub))
                return true;
@@ -1762,8 +1847,14 @@ namespace dovah {
       for (auto& pair : list) {
          auto  id   = pair.first;
          auto* stub = pair.second;
-         if (!stub)
+         assert(!!stub);
+         if (stub->get_file_at_index(0) == this->active_file)
             continue;
+         if (functor(stub))
+            return true;
+      }
+      for (auto* stub : this->id_zero_forms.active) {
+         assert(!!stub);
          if (stub->get_file_at_index(0) == this->active_file)
             continue;
          if (functor(stub))
@@ -1799,8 +1890,13 @@ namespace dovah {
          auto& list = this->forms_by_type[form_type];
          for (auto it = list.begin(); it != list.end(); ++it) {
             auto* stub = it->second;
-            if (!stub)
-               continue;
+            assert(!!stub);
+            if (form_stub_helpers::needs_to_be_saved(*stub))
+               if (functor(stub))
+                  return true;
+         }
+         for (auto* stub : this->id_zero_forms.all) {
+            assert(!!stub);
             if (form_stub_helpers::needs_to_be_saved(*stub))
                if (functor(stub))
                   return true;
@@ -1815,8 +1911,13 @@ namespace dovah {
          auto& list = this->active_file_forms_by_type[form_type];
          for (auto it = list.begin(); it != list.end(); ++it) {
             auto* stub = it->second;
-            if (!stub)
-               continue;
+            assert(!!stub);
+            if (stub->is_edited() || stub->file_list_includes(this->active_file))
+               if (functor(stub))
+                  return true;
+         }
+         for (auto* stub : this->id_zero_forms.active) {
+            assert(!!stub);
             if (stub->is_edited() || stub->file_list_includes(this->active_file))
                if (functor(stub))
                   return true;
@@ -2476,9 +2577,17 @@ namespace dovah {
    }
 
    void file_load_order::stub_flagged_as_edited(form_stub* stub) noexcept {
-      this->active_file_forms[stub->formID] = stub;
-      auto& at = this->active_file_forms_by_type[stub->form_type];
-      at[stub->formID] = stub;
+      const auto form_id = stub->formID;
+      if (form_id != 0) {
+         this->active_file_forms[stub->formID] = stub;
+         auto& at = this->active_file_forms_by_type[stub->form_type];
+         at[stub->formID] = stub;
+      } else {
+         auto& list = this->id_zero_forms.active;
+         auto  it   = std::find(list.begin(), list.end(), stub);
+         if (it == list.end())
+            list.push_back(stub);
+      }
       //
       // NOTE: Merely flagging a form stub as edited SHOULD NOT result in the active file being 
       // added to the stub's source file list (if not already present). Currently, our handling 
@@ -2533,6 +2642,8 @@ namespace dovah {
       return local_formID_to_global_formID(file, out);
    }
    bare_form_id_t file_load_order::remap_formID_for_save(bare_form_id_t id) const noexcept {
+      if (id == 0)
+         return 0;
       auto prefix = file_prefix::from_form_id(id, !this->is_light_plugin_support_enabled()); // just need this to see whether to use a light or heavy form ID
       if (prefix.is_undefined())
          return 0;

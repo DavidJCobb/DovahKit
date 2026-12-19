@@ -168,11 +168,15 @@ namespace dovah {
          loaded_file*       none_stubs_file      = nullptr; // needed so that none-stubs can find this file_load_order.
          loaded_file*       active_file          = nullptr; // note: if no active file is specified when loading, but the load order has room for one, then we auto-create an active file with no name, so editing operations work smoothly.
          mutable std::mutex forms_lock;
-         map_of_forms       forms;
+         map_of_forms       forms; // owned
          _form_map_by_type  forms_by_type;
          map_of_forms       active_file_forms; // all forms that come from the active file AND all forms overridden in the active file, which means that some of these may have originally loaded from different files.
          _form_map_by_type  active_file_forms_by_type;
-         game               current_game = game::skyrim_special;
+         struct {
+            std::vector<form_stub*> all;    // owned
+            std::vector<form_stub*> active;
+         } id_zero_forms;
+         game current_game = game::skyrim_special;
          //
          struct {
             mutable std::recursive_mutex lock;
