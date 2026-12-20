@@ -191,7 +191,6 @@ namespace {
       this->_nodes.root = new item_type;
       this->_nodes.root->type = item_type::type_t::root;
       //
-      //this->beginResetModel();
       #pragma region Build contents
       constexpr const char* disambig = "object window";
       //
@@ -225,6 +224,7 @@ namespace {
             .appendChild(item_type::make_form_type(tr("Association Type", disambig), dovah::form_type::association_type))
             .appendChild(item_type::make_form_type(tr("Class", disambig), dovah::form_type::combat_class))
             .appendChild(item_type::make_form_type(tr("Equip Slot", disambig), dovah::form_type::equip_slot))
+            .appendChild(item_type::make_form_type(tr("Eyes", disambig), dovah::form_type::eyes))
             .appendChild(item_type::make_form_type(tr("Faction", disambig), dovah::form_type::faction))
             .appendChild(item_type::make_form_type(tr("HeadPart", disambig), dovah::form_type::head_part))
             .appendChild(item_type::make_form_type(tr("Movement Type", disambig), dovah::form_type::movement_type))
@@ -331,7 +331,6 @@ namespace {
       this->_nodes.root->appendChild(*this->_nodes.all);
       this->_nodes.root->appendChild(item_type::make_form_type(tr("Missing", disambig), dovah::form_type::none));
       #pragma endregion
-      //this->endResetModel();
       //
       auto& cache = dovahkit::subsystems::form_info_cache::core::get_or_create();
       QObject::connect(&cache, &dovahkit::subsystems::form_info_cache::core::cachedDataBuilt,   this, [this]() {
