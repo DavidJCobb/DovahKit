@@ -102,6 +102,7 @@ class DKBSABrowseDialog : public QDialog {
       void _set_current_directory_qmi(const QModelIndex&);
       void _set_current_directory_qmi(const QModelIndex&, QString path);
       void _try_navigate(QString);
+      void _ok_button_clicked();
 
       void _updateFilenameTextFromSelection();
       void _updateIconColumnSpacing(QSize old, QSize now);
@@ -124,6 +125,7 @@ class DKBSABrowseDialog : public QDialog {
          SpecialValidation specialValidation = SpecialValidation::NoSpecialValidation;
          QString     _looseFilePath;
          QString     _finalResult;
+         bool _typed_more_recently_than_listview = false;
       } state;
       struct {
          QAbstractItemDelegate* list = nullptr;

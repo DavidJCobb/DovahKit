@@ -331,7 +331,7 @@ DKBSABrowseDialog::DKBSABrowseDialog(QWidget* parent) : QDialog(parent) {
             } else {
                QObject::connect(loose, &QPushButton::clicked, this, &DKBSABrowseDialog::offerLooseFile);
             }
-            QObject::connect(ok,     &QPushButton::clicked, this, &DKBSABrowseDialog::openSelectedNode);
+            QObject::connect(ok,     &QPushButton::clicked, this, &DKBSABrowseDialog::_ok_button_clicked);
             QObject::connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
          }
       }
@@ -366,6 +366,9 @@ DKBSABrowseDialog::DKBSABrowseDialog(QWidget* parent) : QDialog(parent) {
    QObject::connect(view, &QAbstractItemView::doubleClicked, this, &DKBSABrowseDialog::openNode);
    //
    QObject::connect(path, &DKBreadcrumbBar::currentIndexChanged, this, &DKBSABrowseDialog::_breadcrumb_qmi_changed);
+   QObject::connect(name, &QLineEdit::textEdited, this, [this]() {
+      this->state._typed_more_recently_than_listview = true;
+   });
    QObject::connect(name, &QLineEdit::returnPressed, this, [this, name]() {
       this->_try_navigate(name->text());
    });
@@ -381,7 +384,10 @@ DKBSABrowseDialog::DKBSABrowseDialog(QWidget* parent) : QDialog(parent) {
       this->subwidgets.filename->setText(QString());
    });
    if (auto* sm = view->selectionModel()) {
-      QObject::connect(sm, &QItemSelectionModel::selectionChanged, this, &DKBSABrowseDialog::_updateFilenameTextFromSelection);
+      QObject::connect(sm, &QItemSelectionModel::selectionChanged, this, [this]() {
+         this->state._typed_more_recently_than_listview = false;
+         this->_updateFilenameTextFromSelection();
+      });
    }
 
    // when the dialog is shown, put initial focus in the filename-typing box
@@ -850,6 +856,23 @@ void DKBSABrowseDialog::_try_navigate(QString path) {
       return;
    }
    _handle_failure(abs_result.error(), false);
+}
+void DKBSABrowseDialog::_ok_button_clicked() {
+   //
+   // Windows 10 open-file dialog: if you typed into the filename textbox more recently 
+   // than you interacted with the file listing, then clicking "Open" will activate that 
+   // filename. This occurs even if the filename textbox doesn't have focus (and even if 
+   // that's because you clicked on an inert/background part of the file listing).
+   // 
+   // If, on the other hand, you selected an item more recently, even if that selection 
+   // didn't trigger changes to the content of the filename box, clicking "Open" will 
+   // try to navigate into the selected node.
+   //
+   if (this->state._typed_more_recently_than_listview) {
+      this->_try_navigate(this->subwidgets.filename->text());
+   } else {
+      this->openSelectedNode();
+   }
 }
 
 void DKBSABrowseDialog::_updateFilenameTextFromSelection() {
