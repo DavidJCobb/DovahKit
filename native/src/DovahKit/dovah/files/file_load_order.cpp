@@ -1624,7 +1624,7 @@ namespace dovah {
       return this->get_form(formID) != nullptr;
    }
    form_stub* file_load_order::get_canonical_instance_of_singleton_form(form_type ft) const noexcept {
-      if (!(form_type_info::lookup(ft).flags & form_type_info::flag::is_singleton)
+      if (!(form_type_info::lookup(ft).flags & form_type_info::flag::is_singleton))
          return nullptr;
 
       struct {
