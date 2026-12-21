@@ -887,7 +887,7 @@ namespace dovah::tes_file_writing {
             auto* stub = this->owner.get_canonical_instance_of_singleton_form(form_type);
             if (!stub)
                continue;
-            if (!this->owner.is_defined_or_overridden_in_active_file(*stub) && !stub->is_edited())
+            if (!form_stub_helpers::needs_to_be_saved(*stub))
                continue;
             this->open_group(tes_file_group_type::forms_of_type, _byteswap_ulong(signature), 0);
             this->_write_form(stub);

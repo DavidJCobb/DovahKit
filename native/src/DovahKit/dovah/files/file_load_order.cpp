@@ -816,10 +816,12 @@ namespace dovah {
          // Insert the stub into the form maps:
          //
          stub->formID = formID;
-         //
-         auto& type = this->forms_by_type[stub->form_type];
-         this->forms[formID] = stub;
-         type[formID] = stub;
+         if (formID) {
+            this->forms[formID] = stub;
+            this->forms_by_type[stub->form_type][formID] = stub;
+         } else {
+            this->id_zero_forms.all.push_back(stub);
+         }
       }
       //
       // Quick note: This function is guaranteed never to delete the input stub if an error occurs. In one 
@@ -862,8 +864,7 @@ namespace dovah {
          if (stub->file_list_includes(this->active_file)) {
             if (formID != 0) {
                this->active_file_forms[formID] = stub;
-               auto& at = this->active_file_forms_by_type[stub->form_type];
-               at[formID] = stub;
+               this->active_file_forms_by_type[stub->form_type][formID] = stub;
             } else {
                auto& list = this->id_zero_forms.active;
                auto  it   = std::find(list.begin(), list.end(), stub);
@@ -1628,6 +1629,7 @@ namespace dovah {
          return nullptr;
 
       struct {
+         bool       exists      = false;
          uint16_t   file_count  = 0;
          uint32_t   file_offset = 0;
          form_stub* stub        = nullptr;
@@ -1636,13 +1638,16 @@ namespace dovah {
       auto _check_stub = [&best_match](form_stub* stub) {
          if (!stub)
             return;
-         const auto count = stub->source_file_count();
-         if (count < best_match.file_count)
-            return;
+         const auto count  = stub->source_file_count();
          const auto offset = stub->get_source_file_info(-1)->offset;
-         if (offset <= best_match.file_offset)
-            return;
+         if (best_match.exists) {
+            if (count < best_match.file_count)
+               return;
+            if (offset <= best_match.file_offset)
+               return;
+         }
          best_match = {
+            .exists      = true,
             .file_count  = (uint16_t)count,
             .file_offset = offset,
             .stub        = stub,
