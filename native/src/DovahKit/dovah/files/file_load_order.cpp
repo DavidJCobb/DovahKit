@@ -828,6 +828,9 @@ namespace dovah {
       // 
       if (formID == 0) {
          notices::file_load_warnings::form_has_form_id_zero notice(*stub);
+         if (auto* file = stub->get_file_at_index(-1)) {
+            notice.source_file = file->get_filename();
+         }
          this->_log_warning(notice);
       }
       if (stub->form_type == form_type::cell) {
@@ -1621,7 +1624,7 @@ namespace dovah {
       return this->get_form(formID) != nullptr;
    }
    form_stub* file_load_order::get_canonical_instance_of_singleton_form(form_type ft) const noexcept {
-      if (!(form_type_info::lookup(ft).flags & form_type_info::flag::is_singleton))
+      if (!(form_type_info::lookup(ft).flags & form_type_info::flag::is_singleton)
          return nullptr;
 
       struct {
