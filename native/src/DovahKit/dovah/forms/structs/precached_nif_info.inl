@@ -56,24 +56,18 @@ namespace dovah::loaded_forms {
       this->extension = 0;
 
       if constexpr (ExtensionLength > 0) {
-         this->extension |= extension[0];
+         this->extension |= (uint32_t)extension[0];
          if constexpr (ExtensionLength > 1) {
-            this->extension |= extension[1] << 0x08;
+            this->extension |= (uint32_t)extension[1] << 0x08;
             if constexpr (ExtensionLength > 2) {
-               this->extension |= extension[2] << 0x10;
+               this->extension |= (uint32_t)extension[2] << 0x10;
                if constexpr (ExtensionLength > 3) {
-                  this->extension |= extension[3] << 0x18;
+                  this->extension |= (uint32_t)extension[3] << 0x18;
                }
             }
          }
       }
-      //
-      // Given `extension == AA BB CC DD`, our value is now:
-      // 
-      //  - AA BB CC DD if the native endianness is little
-      //  - DD CC BB AA if the native endianness is big
-      //
-      if constexpr (std::endian::native != std::endian::little) {
+      if constexpr (std::endian::native == std::endian::little) {
          this->extension = std::byteswap(this->extension);
       }
    }
@@ -94,12 +88,8 @@ namespace dovah::loaded_forms {
    );
    static_assert(
       []() constexpr -> bool {
-         uint32_t desired = 'dds\0';
-         if constexpr (std::endian::native == std::endian::little)
-            desired = std::byteswap(desired);
-
          auto id = precached_nif_info::file_id("textures\\trap\\BearTrap.dds");
-         return id.extension == desired;
+         return id.extension == 'dds\0';
       }(),
       "Unit test: extension."
    );
