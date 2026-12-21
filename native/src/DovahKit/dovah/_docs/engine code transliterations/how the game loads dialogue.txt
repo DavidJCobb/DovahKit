@@ -1,0 +1,333 @@
+
+// LE:1B11430
+static TESTopic* current_loaded_dial = nullptr; // same as the game's main loader function
+
+void TESTopicInfo::ClearData() {
+   if (!this->IsPartial()) { // form flag
+      if (this->index != 0xFFFF)
+         if (this->owner)
+            this->owner->Remove(this);
+      this->conditions.Clear();
+      FallbackTESTopicInfoResponseList.Clear();
+      this->sub57E0B0(0); // destroy TCLT data for this topic
+   }
+   *(TESTopicInfo**)0x01B11450 = nullptr;
+}
+void TESTopicInfo::InitializeData() {
+   this->flags         = 0;
+   this->index         = 0;
+   this->fileOffset    = 0;
+   this->category     &= ~0x00FF; // assign 0 to byte at offset 0x22
+   this->owner         = nullptr;
+   this->shareInfoFrom = nullptr;
+   this->category     &= ~0xFF00; // assign 0 to byte at offset 0x23
+   this->formType      = FormType::TopicInfo;
+   this->sub57E460(""); // prompt string?
+   sTopicInfoToSpeakerMap.erase(this); // partially inlined
+   sTopicInfoToWalkAwayTopicMap.erase(this); // partially inlined
+}
+
+bool TESTopicInfo::Load(TESFile& file) {
+   if (file.EnsureIsInRecord() != FormType::TopicInfo)
+      return false;
+   if (!current_loaded_dial)
+      return false;
+   if (!file.IsAltered())
+      this->fileOffset = file.unk264;
+   
+   bool     esp11;
+   bool     esp12;
+   int32_t  esp14 = -1;
+   uint32_t esp28 = 0;
+   bool     esp4C;
+   this->LoadBasicDataFromRecordHeader(file);
+   if (auto signature = file.GetSubrecordSignature()) {
+      do {
+         switch (signature) {
+            case 'VMAD':
+               this->LoadVMAD();
+               break;
+            case 'DATA':
+               {
+                  auto esp40;
+                  if (file.sub57D5E0(&esp40)) {
+                     this->unk24 = esp40.unk02;
+                     this->sub57D2C0(esp40.unk04); // float
+                  }
+               }
+               break;
+            case 'CTDA':
+               this->conditions.Load(file);
+               break;
+            case 'EDID':
+               {
+                  // MemoryContextTracker to 0x62
+                  ScrapHeap esp24;
+                  esp24.Alloc(file.actualChunkSize, 8);
+                  file.Read(esp24.data(), 0x200);
+                  this->SetEditorID(esp24.data());
+                  // esp24.~ScrapHeap();
+                  // MemoryContextTracker back to original value
+               }
+               break;
+            case 'QSTI':
+               file.ReadDword(&esp28);
+               FixupFormIDForLoad(/*uint32_t&*/esp28, file);
+               break;
+            case 'OBND':
+               this->ReadObjectBound(file); // virtual on TESForm
+               break;
+            case 'ANAM':
+               {
+                  uint32_t esp18;
+                  file.read(&esp18, sizeof(esp18));
+                  if (file.isBigEndian) {
+                     esp18 = std::byteswap(esp18);
+                     esp4C = false;
+                  }
+                  this->SetSpeaker(esp18); // hashmap stuff
+               }
+               break;
+            case 'ENAM':
+               file.LoadTwoInt16s(&this->flags);
+               break;
+            case 'DNAM':
+               {
+                  uint32_t esp2C;
+                  file.ReadDword(&esp2C);
+                  this->shareInfoFrom = esp18;
+               }
+               break;
+            case 'CNAM':
+               file.Read(&this->unk23, 1); // high byte of this->category
+               break;
+            case 'ONAM':
+               {
+                  uint32_t esp30;
+                  if (file.ReadDword(&esp30)) {
+                     this->sub57E170(esp30);
+                  }
+               }
+               break;
+            case 'PNAM':
+               file.Read(&esp14, sizeof(esp14));
+               if (file.isBigEndian) {
+                  esp14 = std::byteswap(esp14);
+                  esp11 = false;
+               }
+               if (!esp14)
+                  break;
+               FixupFormIDForLoad(/*uint32_t&*/esp14, file);
+               break;
+            case 'TCLT':
+               {
+                  uint32_t esp34;
+                  file.ReadDword(&esp34);
+                  this->AddLinkToTopic(esp34);
+               }
+               break;
+            case 'TWAT':
+               {
+                  uint32_t esp1C;
+                  file.read(&esp1C, sizeof(esp1C));
+                  if (file.isBigEndian) {
+                     esp1C = std::byteswap(esp1C);
+                     esp12 = false;
+                  }
+                  this->SetWalkAwayTopic(esp1C); // hashmap stuff
+               }
+               break;
+            case 'RNAM':
+               {
+                  esp20.sub4660D0();
+                  esp20.sub468FE0(file);
+                  s0125AE8C.sub6A6040(&esp3C, &esp20, &esp13);
+                  // esp20.~BSFixedString();
+               }
+               break;
+         }
+         if (!file.OpenNextSubrecord())
+            break;
+      } while (signature = file.GetSubrecordSignature());
+   }
+   if (!this->IsDeleted()) {
+      current_loaded_dial->OnInfoLoaded(this, esp14);
+   }
+   return true;
+}
+
+[[msvc::forceinline]] int32_t TESTopic::IndexAfter(TESTopicInfo* info) {
+   for(size_t i = 0; i < this->info_count; ++i) {
+      if (this->infos[i] == info)
+         return i + 1;
+   }
+   return -1;
+}
+[[msvc::forceinline]] uint32_t TESTopic::_IndexToAppendInto() const {
+   //
+   // If the list ends in nulls, overwrite the first of those; 
+   //
+   for(size_t i = this->info_count; i > 0; --i) {
+      if (this->infos[i - 1])
+         return i;
+   }
+   return 0;
+   /* // raw:
+      auto edi = this->info_count;
+      if (this->info_count > 0) { // inlining, probably
+         auto ecx = edi - 1;
+         do {
+            if (ecx < this->info_count)
+               if (this->infos[ecx])
+                  break;
+         } while (--edi, --ecx);
+      }
+   */
+}
+[[msvc::forceinline]] void TESTopic::_SetNthInfo(uint32_t i, TESTopicInfo* info) {
+   if (i < this->info_count) {
+      this->infos[i] = info;
+      return;
+   }
+   auto* edi = BS_malloc((this->info_count + 1) * sizeof(TESTopicInfo*));
+   for(size_t i = 0; i < this->info_count; ++i)
+      edi[i] = this->infos[i];
+   edi[this->info_count] = loaded;
+   delete this->infos;
+   ++this->info_count;
+   this->infos = edi;
+}
+
+// Called by an INFO after it loads. Is passed the PNAM form.
+// LE:57CF90
+bool TESTopic::OnInfoLoaded(TESTopicInfo* loaded, FormID previous_id) {
+   // ebp = loaded;
+   if (!loaded)
+      return false;
+   if (previous_id == 0) [[unlikely]] {
+      this->InsertInfoAt(0, loaded);
+      this->StripNullInfoPointers();
+   } else if (previous_id != 0xFFFFFFFF) {
+      if (loaded->index < this->info_count)
+         this->infos[loaded->index] = nullptr;
+      TESTopicInfo* previous_info = this->FindInfoByFormID(previous_id, true);
+      if (previous_info) {
+         int32_t at = -1; // edx
+         if (previous_info->index == 0xFFFF) {
+            at = this->IndexAfter(previous_info);
+         } else {
+            at = previous_info->index + 1;
+         }
+         this->InsertInfoAt(at, loaded);
+         this->StripNullInfoPointers();
+      }
+   } else {
+      //
+      // INFO/PNAM is 0xFFFFFFFF, i.e. the info wants to be appended to its parent topic.
+      //
+      if (loaded->index == 0xFFFF) {
+         //
+         // Info does not already have a parent topic.
+         //
+         if (this->info_count) {
+            auto edi = this->_IndexToAppendInto(); // inlined
+            loaded->SetIndex(edi);
+            this->_SetNthInfo(edi, loaded);
+         } else {
+            this->infos = BS_malloc(1 * sizeof(TESTopicInfo*));
+            this->infos[0] = loaded;
+            loaded->SetIndex(0);
+            this->info_count = 1;
+         }
+      }
+   }
+   this->UpdateAllInfoIndices();
+   loaded->owner = this;
+   return true;
+}
+
+TESTopicInfo* TESTopic::FindInfoByFormID(FormID id, bool search_from_end) {
+   if (search_from_end) {
+      if (this->info_count) {
+         if (this->info_count > 0) { // probably inlined "for each" function on an array type
+            int32_t edx = this->info_count;
+            do {
+               TESTopicInfo* info = this->infos[edx - 1];
+               if (!info)
+                  continue;
+               if (info->formID != id)
+                  continue;
+               return info;
+            } while (--edx > 0);
+         }
+      }
+      return nullptr;
+   }
+   if (this->info_count > 0) {
+      for(uint32_t i = 0; i < this->info_count; ++i) {
+         TESTopicInfo* info = this->infos[edx - 1];
+         if (!info)
+            continue;
+         if (info->formID != id)
+            continue;
+         return info;
+      }
+   }
+   return nullptr;
+}
+
+void TESTopic::StripNullInfoPointers() {
+   // esi = this;
+   // ebx = 0;
+   // edi = this->info_count;
+   uint32_t esp14 = 0;
+   BSTArray<TESTopicInfo*> esp18;
+   esp18.reserve(this->info_count); // partially inlined
+   if (this->info_count > 0) {
+      for(size_t i = 0; i < this->info_count; ++i) {
+         if (!this->infos[i])
+            continue;
+         // inlined, with no realloc call:
+         esp18.push_back(this->infos[i]);
+      }
+   }
+   if (esp18.size() != this->info_count) {
+      delete this->infos;
+      auto* list_after = malloc(esp18.size() * sizeof(TESTopicInfo*));
+      for(size_t i = 0; i < esp18.size(); ++i) {
+         list_after[i] = esp18[i];
+      }
+      this->infos      = list_after;
+      this->info_count = esp18.size();
+   }
+}
+
+void TESTopic::InsertInfoAt(uint32_t at, TESTopicInfo* info) {
+   this->StripNullInfoPointers();
+   if (at > this->info_count)
+      at = this->info_count;
+   ++this->info_count;
+   
+   auto* list_after = malloc(this->info_count * sizeof(TESTopicInfo*));
+   for(size_t i = 0; i < at; ++i)
+      list_after[i] = this->infos[i];
+   list_after[i] = info;
+   for(size_t i = at; i < this->info_count - 1; ++i) {
+      list_after[i + 1] = this->infos[i];
+   }
+   delete this->infos;
+   this->infos = list_after;
+}
+
+void TESTopic::UpdateAllInfoIndices() {
+   if (this->info_count < 0)
+      return;
+   uint16_t i = 0;
+   do {
+      if (auto* info = this->infos[i]) {
+         info->SetIndex(i);
+      }
+   } while (++i < this->info_count);
+   // ^ loop counter incremented as uint32_t, then expanded from uint16_t to uint32_t.
+   //   ergo if a DIAL has more than 65535 INFOs, this is an infinite loop.
+}
