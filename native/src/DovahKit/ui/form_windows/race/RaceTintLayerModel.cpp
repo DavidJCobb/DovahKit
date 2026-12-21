@@ -1,5 +1,7 @@
 #include "./RaceTintLayerModel.h"
 #include <QBrush>
+#include "dovah/form_stub.h"
+#include "dovah/form_types.h"
 #include "dovah/forms/Race.h"
 #include "editor/core.h"
 

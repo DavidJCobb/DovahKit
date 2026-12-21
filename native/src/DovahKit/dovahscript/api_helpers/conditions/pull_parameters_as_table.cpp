@@ -1,5 +1,6 @@
 #include "./pull_parameters_as_table.h"
 #include <cassert>
+#include <format>
 #include "lua.h"
 #include "dovah/data/conditions/all_parameter_types.h"
 #include "dovah/data/conditions/function_info.h"
