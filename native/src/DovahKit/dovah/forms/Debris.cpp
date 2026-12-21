@@ -92,9 +92,11 @@ namespace dovah::loaded_forms {
          subrecord.write(v.flags);
          subrecord.close();
 
-         auto& MODT = record.open_next_subrecord('MODT');
-         v.model.save_precached_info(MODT, intfc);
-         MODT.close();
+         if (v.model.has_precached_info()) {
+            auto& MODT = record.open_next_subrecord('MODT');
+            v.model.save_precached_info(MODT, intfc);
+            MODT.close();
+         }
       }
    }
    void Debris::_clear_impl() noexcept {
