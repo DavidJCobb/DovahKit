@@ -1643,7 +1643,7 @@ namespace dovah {
          if (best_match.exists) {
             if (count < best_match.file_count)
                return;
-            if (offset <= best_match.file_offset)
+            if (count == best_match.file_count && offset <= best_match.file_offset)
                return;
          }
          best_match = {
