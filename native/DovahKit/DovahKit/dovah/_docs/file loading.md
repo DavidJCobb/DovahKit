@@ -19,5 +19,10 @@ A list of files to be loaded. Each added file has its header skimmed, to get a l
 
 ### `active_load_order`
 
-The full collection of loaded data.
+The full collection of loaded data. Its components include:
+
+* `bsa::archive_collection`
+* `form_stub_collection`
+* `game_setting_collection`
+* `localization::string_collection`
 
