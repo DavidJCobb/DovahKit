@@ -86,7 +86,7 @@ namespace dovah::localization {
       }
       reader.skip_bytes(4); // size of all string data
 
-      const uint32_t text_data_base_offset = reader.position() + (count * 8);
+      const uint32_t text_data_base_offset = (uint32_t)reader.position() + (count * 8);
 
       file.strings_by_id[0] = { 0, 0 }; // by convention, ID 0 is an empty string
       if (facts::localized_strings::serialized_strings_are_length_prefixed(category)) {

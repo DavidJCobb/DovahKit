@@ -1,4 +1,5 @@
 #pragma once
+#include <cassert>
 #include <vector>
 #include "dovah/_passkeys/add_form_stub_source_file.h"
 #include "dovah/form_stub.h"
@@ -25,12 +26,11 @@ namespace dovah::impl::_form_stub_collection {
                used_stub->form_type = form_type::none;
                used_stub->_add_source_file({}, none_stubs_file, 0, use.flags);
                //
+               assert(used_id != 0 && "How do we have a dangling use of an ID-zero form?!");
                self.forms_by_type[form_type::none][used_id] = used_stub;
                self.forms[used_id] = used_stub;
             }
-
-            auto& outbound_use = user_stub->outbound[used_id];
-            outbound_use.other    = used_stub;
+            auto& outbound_use = user_stub->outbound[used_stub];
             outbound_use.flags    = use.flags;
             outbound_use.refcount = use.refcount;
          }

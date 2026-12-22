@@ -15,14 +15,14 @@ namespace lu::hashing::crc {
       std::array<value_type, 256> table = {};
 
       for (size_t i = 0; i < table.size(); ++i) {
-         value_type input_byte = i;
+         value_type input_byte = (value_type)i;
          if constexpr (Definition.reflect_input_bytes) {
             input_byte = bits::reverse((uint8_t)i);
          }
          value_type reg = input_byte << (Definition.bitcount - 8);
          for (size_t j = 0; j < 8; ++j) {
             if (reg & top_bit) {
-               reg = (reg << 1) ^ Definition.poly;
+               reg = (reg << 1) ^ (value_type)Definition.poly;
             } else {
                reg <<= 1;
             }

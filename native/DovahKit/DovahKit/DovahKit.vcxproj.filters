@@ -1510,6 +1510,9 @@
     <ClInclude Include="dovah\form_data\components\model.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="dovah\load_order_processes\use_info_build\dangling_use.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="dovah\tes\file_queue.inl">

@@ -11,12 +11,11 @@
 namespace dovah::utils::form_stubs {
    extern form_stub* get_worldspace_cell_by_grid(const form_stub& world, int32_t gx, int32_t gy) {
       const form_stub* persistent_cell = get_worldspace_persistent_cell(world);
-      for (auto& pair : world.inbound) {
-         auto& entry = pair.second;
+      for (auto& [cell, entry] : world.inbound) {
          if (!(entry.flags & form_use_info::entry_flag_to_mask(form_use_info::entry_flags::base::parent)))
             continue;
-         auto* cell = entry.other;
-         if (!cell || cell->form_type != form_type::cell)
+         assert(!!cell && "inbound uses should not have a null-pointer entry!");
+         if (cell->form_type != form_type::cell)
             continue;
          assert(get_parent_form(*cell) == &world && "How did a worldspace form a parent/child relationship with a cell that doesn't consider that world its parent?");
          if (cell == persistent_cell)

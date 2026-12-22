@@ -67,10 +67,10 @@ namespace dovah {
 
       private:
          using use_info_list = std::map<
-            bare_form_id,
+            form_stub*,
             form_use_info::entry,
-            std::less<bare_form_id>,
-            lu::memory::threaded_slab_allocator<std::pair<const bare_form_id, form_use_info::entry>, 64000>
+            std::less<form_stub*>,
+            lu::memory::threaded_slab_allocator<std::pair<form_stub* const, form_use_info::entry>, 64000>
          >;
 
       public:

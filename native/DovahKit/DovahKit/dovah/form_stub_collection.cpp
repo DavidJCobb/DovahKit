@@ -66,16 +66,14 @@ namespace dovah {
             // of the forms that reference them can be loaded.
             //
             bool available = true;
-            for (auto& pair : stub->inbound) {
-               auto& entry = pair.second;
-               if (!entry.other)
+            for (auto& [user_stub, entry] : stub->inbound) {
+               if (!user_stub)
                   continue;
-               form_stub& other = *entry.other;
-               if (!utils::form_stubs::is_defined_in_active_file(other)) {
+               if (!utils::form_stubs::is_defined_in_active_file(*user_stub)) {
                   available = false;
                   break;
                }
-               if (!utils::form_stubs::can_load_form_data(other)) {
+               if (!utils::form_stubs::can_load_form_data(*user_stub)) {
                   available = false;
                   break;
                }
@@ -103,7 +101,7 @@ namespace dovah {
          if (!stub)
             return;
          const auto count  = stub->source_file_count();
-         const auto offset = stub->get_source_file_info(-1)->offset;
+         const auto offset = stub->get_source_file_info(-1)->record_offset;
          if (best_match.exists) {
             if (count < best_match.file_count)
                return;
@@ -188,10 +186,8 @@ namespace dovah {
       
       std::vector<form_stub*> pending;
       
-      for (auto& pair : none_stub.inbound) {
-         auto& entry = pair.second;
-         auto* other = entry.other;
-         auto  form = other->load();
+      for (auto& [other, entry] : none_stub.inbound) {
+         auto form = other->load();
          pending.push_back(other); // gather forms to process later. we don't want to sever refs now, as that will change use info and potentially invalidate iterators during the loop
          other->set_edited(true);
       }
@@ -206,6 +202,7 @@ namespace dovah {
          (callback)(none_stub);
       //
       const bare_form_id form_id = none_stub.form_id;
+      assert(form_id != 0);
       this->forms.erase(form_id);
       this->forms_by_type[form_type::none].erase(form_id);
       this->active_file_forms.erase(form_id);

@@ -14,9 +14,9 @@ namespace dovahkit::tests::pieces {
          auto id    = ids[i];
          bool found = false;
          assert_even_in_release(id != 0 && "You need to change the `S` template parameter. If it's longer than the array you pass in, zeroes will make it in.");
-         for (auto& [entry_id, entry] : user.outbound) {
-            if (entry_id == id) {
-               stubs[i] = entry.other;
+         for (auto& [used_stub, entry] : user.outbound) {
+            if (used_stub->form_id == id) {
+               stubs[i] = used_stub;
                found    = true;
                break;
             }

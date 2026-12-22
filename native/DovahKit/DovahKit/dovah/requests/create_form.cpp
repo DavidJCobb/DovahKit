@@ -68,8 +68,8 @@ namespace dovah::requests {
          //
          if (const form_stub* occupier = fsc.get_form_by_id(this->form_id, false)) {
             assert(occupier->is_none_stub() && "We should have reserved this form ID when the request was initialized. How did it end up taken?");
-            for (auto& [_, entry] : occupier->inbound) {
-               assert(!!entry.other && "Use info entry with no form-stub pointer?");
+            for (auto& [user_stub, entry] : occupier->inbound) {
+               assert(!!user_stub && "Use info entry with no form-stub pointer?");
                //
                // Verify that we can actually delete the none-stub. This requires being able to 
                // load all of the user-forms, so they can be told to sever the use.
@@ -80,7 +80,7 @@ namespace dovah::requests {
                // a none-stub that we can't delete is if only the former function was implemented, 
                // and I don't feel that should be considered a normal scenario.
                //
-               assert(utils::form_stubs::can_load_form_data(*entry.other) && "How did we end up with a none-stub that we can't delete?");
+               assert(utils::form_stubs::can_load_form_data(*user_stub) && "How did we end up with a none-stub that we can't delete?");
             }
          }
       #endif

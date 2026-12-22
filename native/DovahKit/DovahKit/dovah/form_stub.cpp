@@ -306,17 +306,17 @@ namespace dovah {
       
    #pragma region Use info (internal)
       void form_stub::_sever_outbound_form_use(form_stub& used, form_use_info::entry_flag_underlying_type flags_mask) {
-         auto user_it = this->outbound.find(used.form_id);
+         auto user_it = this->outbound.find(&used);
          if (user_it == this->outbound.end()) {
             #if _DEBUG
             {
-               auto used_it = used.inbound.find(this->form_id);
+               auto used_it = used.inbound.find(this);
                assert(used_it == used.inbound.end() && "If we don't track an outbound use to a form, they shouldn't track an inbound use from us!");
             }
             #endif
             return;
          }
-         auto used_it = used.inbound.find(this->form_id);
+         auto used_it = used.inbound.find(this);
          #if _DEBUG
             assert(used_it != used.inbound.end() && "If we track an outbound use to a form, they should track an inbound use from us!");
          #endif
@@ -334,16 +334,13 @@ namespace dovah {
          }
       }
       void form_stub::_build_outbound_form_use(form_stub& used, form_use_info::entry_flag_underlying_type flags_mask) {
-         auto& user_entry = this->outbound[used.form_id];
-         auto& used_entry = used.outbound[this->form_id];
+         auto& user_entry = this->outbound[&used];
+         auto& used_entry = used.outbound[this];
          #if _DEBUG
             assert(user_entry.refcount == used_entry.refcount && "Refcounts for a bidirectionally-tracked use should be equal on both sides!");
             assert(user_entry.flags    == used_entry.flags && "Flags for a bidirectionally-tracked use should be equal on both sides!");
          #endif
-         if (++user_entry.refcount == 1) {
-            user_entry.other = &used;
-            used_entry.other = this;
-         }
+         ++user_entry.refcount;
          ++used_entry.refcount;
          user_entry.flags |= flags_mask;
          used_entry.flags |= flags_mask;
@@ -374,13 +371,9 @@ namespace dovah {
          // sure that you fully understand how form stubs are supposed to work.
          //
          auto& list  = this->outbound;
-         auto& entry = list[to_stub.form_id];
-         if (!entry.other)
-            entry.other = &to_stub;
+         auto& entry = list[&to_stub];
          entry.refcount++;
-         //
-         if (flags)
-            entry.flags |= flags;
+         entry.flags |= flags;
       }
       void form_stub::_amend_source_file_flag(_passkeys::add_form_stub_source_file, const tes::file& file, tes::record_flag flag, bool clear_or_set) {
          const uint32_t mask = (uint32_t)1 << (size_t)flag;
@@ -447,7 +440,7 @@ namespace dovah {
             auto& pair  = *it;
             auto& entry = pair.second;
             if (entry.flags & form_use_info::entry_flag_to_mask(form_use_info::entry_flags::base::parent)) {
-               if (entry.other == parent)
+               if (pair.first == parent)
                   return;
                entry.flags &= ~form_use_info::entry_flag_to_mask(form_use_info::entry_flags::base::parent);
                if (--entry.refcount == 0)

@@ -1,6 +1,8 @@
 #pragma once
+#include <bit>
 #include <cstddef> // size_t
 #include <cstdint>
+#include <string_view>
 #include "../bit/reverse.h"
 #include "./crc/definition.h"
 #include "./crc/definition_value_type.h"
@@ -11,16 +13,16 @@ namespace lu::hashing::crc {
       return v;
    }
 
-   template<rocksoft_definition Definition, auto PreTransformByteCallable = &no_op_byte_transform>
-      requires (Definition.bitcount > 0)
-   constexpr definition_value_type<Definition> hash(const uint8_t* data, const size_t size) {
+   template<rocksoft_definition Definition, auto PreTransformByteCallable = &no_op_byte_transform, typename Byte = uint8_t>
+      requires (Definition.bitcount > 0 && std::is_invocable_r_v<uint8_t, decltype(PreTransformByteCallable), uint8_t>)
+   constexpr definition_value_type<Definition> hash(const Byte* data, const size_t size) {
       using value_type = definition_value_type<Definition>;
 
-      value_type crc = Definition.initial;
+      value_type crc = (value_type)Definition.initial;
       if constexpr (Definition.bitcount > 8) {
          constexpr const auto& table = lookup_table<Definition>;
          for (size_t i = 0; i < size; ++i) {
-            auto byte = data[i];
+            auto byte = std::bit_cast<uint8_t>(data[i]);
             if constexpr (PreTransformByteCallable != &no_op_byte_transform) {
                byte = PreTransformByteCallable(byte);
             }
@@ -44,7 +46,7 @@ namespace lu::hashing::crc {
          constexpr const value_type top_bit = (value_type)1 << (Definition.bitcount - 1);
          constexpr const value_type mask    = top_bit | (top_bit - 1);
          for (size_t i = 0; i < size; ++i) {
-            auto byte = data[i];
+            auto byte = std::bit_cast<uint8_t>(data[i]);
             if constexpr (PreTransformByteCallable != &no_op_byte_transform) {
                byte = PreTransformByteCallable(byte);
             }
@@ -68,6 +70,12 @@ namespace lu::hashing::crc {
          }
       }
 
-      return crc ^ Definition.xor_output;
+      return crc ^ (value_type)Definition.xor_output;
+   }
+
+   template<rocksoft_definition Definition, auto PreTransformByteCallable = &no_op_byte_transform>
+      requires (Definition.bitcount > 0)
+   constexpr definition_value_type<Definition> hash(std::string_view string) {
+      return hash<Definition, PreTransformByteCallable, char>(string.data(), string.size());
    }
 }

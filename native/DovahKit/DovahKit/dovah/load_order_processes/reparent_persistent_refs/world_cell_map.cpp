@@ -26,11 +26,9 @@ namespace dovah::load_order_processes::reparent_persistent_refs {
    void world_cell_map::set_world(form_stub& world) {
       this->world = &world;
       auto* p_cell = world.addenda ? world.addenda->persistent_cell : nullptr;
-      for (auto& pair : world.inbound) {
-         auto& entry = pair.second;
+      for (auto& [cell, entry] : world.inbound) {
          if (!(entry.flags & form_use_info::entry_flag_to_mask(form_use_info::entry_flags::base::parent)))
             continue;
-         auto* cell = entry.other;
          if (!cell || cell->form_type != form_type::cell)
             continue;
          assert((utils::form_stubs::get_parent_form(*cell) == &world) && "How did a worldspace form a parent/child relationship with a cell that doesn't consider that world its parent?");

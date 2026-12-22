@@ -63,17 +63,15 @@ namespace dovah::load_order_processes::reparent_persistent_refs {
             // is the slowest approach of all (which makes sense; it would only be faster if 
             // the default code path was to retain, not remove, elements).
             //
-            for (auto& pair : src) {
-               auto& entry = pair.second;
+            for (auto& [child, entry] : src) {
                if (entry.flags & form_use_info::entry_flag_to_mask(form_use_info::entry_flags::base::parent)) {
-                  auto* child = entry.other;
                   if (child && utils::form_types::is_ref(child->form_type)) {
                      refs.emplace_back(child);
                      if (--entry.refcount == 0)
                         continue;
                   }
                }
-               dst[pair.first] = entry;
+               dst[child] = entry;
             }
             std::swap(src, dst);
          }
@@ -123,8 +121,7 @@ namespace dovah::load_order_processes::reparent_persistent_refs {
                   auto& item = refs[i];
                   if (item.cell)
                      continue;
-                  auto& use_for_used = p_cell->inbound[item.ref->form_id];
-                  use_for_used.other  = item.ref;
+                  auto& use_for_used = p_cell->inbound[item.ref];
                   use_for_used.flags |= form_use_info::entry_flag_to_mask(form_use_info::entry_flags::base::parent);
                   ++use_for_used.refcount;
                }

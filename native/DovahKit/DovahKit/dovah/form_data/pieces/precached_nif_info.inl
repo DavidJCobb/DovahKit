@@ -8,7 +8,7 @@
 namespace dovah::form_data::pieces {
    template<size_t ExtensionLength> requires (ExtensionLength <= 4)
    constexpr precached_nif_info::file_id::file_id(std::string_view folder, std::string_view filename, const char(&extension)[ExtensionLength]) {
-      constexpr const auto functor = [](uint8_t c) constexpr noexcept -> char {
+      constexpr const auto functor = [](uint8_t c) constexpr noexcept -> uint8_t {
          if (c >= 'A' && c <= 'Z')
             return c + 0x20;
          if (c == '/')
