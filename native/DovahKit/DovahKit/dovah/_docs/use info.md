@@ -7,8 +7,6 @@ There are currently two kinds of use info: uses of forms, and uses of localized 
 
 Every `form_stub` maintains a map of outbound uses (i.e. "I use these other forms"), and a map of inbound uses (i.e. "these other forms use me"). This use info is built as part of the overall process of indexing a file into form stubs: we multi-thread building the outbound use info, and then use a single thread to mirror that for the inbound use info.
 
-(These maps use form IDs as keys, rather than pointers. This is so we can more easily handle dangling uses: if a form claims to use a record ID that doesn't resolve to an existing form, then we store a use info entry sans pointer. Afterwards, we'll create "none-stubs" which reserve the form IDs that these dangling uses point to.)
-
 The uses themselves are represented as `managed_form_use`s within a form's loaded data.
 
 ## String use info

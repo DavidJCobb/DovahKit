@@ -2,6 +2,8 @@
 #include "dovah/facts/form_ids/hardcoded.h"
 #include "dovah/form_stub.h"
 #include "dovah/form_type.h"
+#include "dovah/form_type_info.h"
+#include "./is_defined_in_active_file.h"
 
 namespace dovah::utils::form_stubs {
    extern bool can_ever_be_edited(const form_stub& stub) {
@@ -23,6 +25,18 @@ namespace dovah::utils::form_stubs {
       //
       if (stub.form_id == facts::form_ids::hardcoded::PlayerRef)
          return false;
+
+      if (stub.form_id == 0) {
+         //
+         // ID-zero forms can only be edited by the active file if they are singleton 
+         // forms, or if they were originally defined in the active file. Non-singleton 
+         // ID-zero forms can't be overridden.
+         //
+         bool is_singleton = form_type_info::lookup(stub.form_type).flags & form_type_info::flag::is_singleton;
+         if (!is_singleton)
+            if (!is_defined_in_active_file(stub))
+               return false;
+      }
 
       return true;
    }
