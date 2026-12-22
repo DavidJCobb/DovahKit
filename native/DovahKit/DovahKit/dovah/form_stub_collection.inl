@@ -4,12 +4,16 @@
 
 namespace dovah {
    inline size_t form_stub_collection::count_all_forms() const noexcept {
-      return this->forms.size();
+      return this->forms.size() + this->id_zero_forms.all.size();
    }
    inline size_t form_stub_collection::count_forms_of_type(form_type ft) const noexcept {
       if ((size_t)ft >= this->forms_by_type.size())
          return 0;
-      return this->forms_by_type[(size_t)ft].size();
+      size_t size = this->forms_by_type[(size_t)ft].size();
+      for (auto* stub : this->id_zero_forms.all)
+         if (stub->form_type == ft)
+            ++size;
+      return size;
    }
 
    template<typename Functor>
@@ -24,6 +28,15 @@ namespace dovah {
             functor(*pair.second);
          }
       }
+      for (auto* stub : this->id_zero_forms.all) {
+         if constexpr (std::is_invocable_r_v<lu::foreach_lambda_result, Functor, const form_stub&>) {
+            auto result = functor(*stub);
+            if (result == lu::foreach_lambda_result::stop)
+               break;
+         } else {
+            functor(*stub);
+         }
+      }
    }
    //
    template<typename Functor>
@@ -36,6 +49,15 @@ namespace dovah {
                break;
          } else {
             functor(*pair.second);
+         }
+      }
+      for (auto* stub : this->id_zero_forms.all) {
+         if constexpr (std::is_invocable_r_v<lu::foreach_lambda_result, Functor, form_stub&>) {
+            auto result = functor(*stub);
+            if (result == lu::foreach_lambda_result::stop)
+               break;
+         } else {
+            functor(*stub);
          }
       }
    }
@@ -55,6 +77,17 @@ namespace dovah {
             functor(*pair.second);
          }
       }
+      for (auto* stub : this->id_zero_forms.all) {
+         if (stub->form_type != ft)
+            continue;
+         if constexpr (std::is_invocable_r_v<lu::foreach_lambda_result, Functor, const form_stub&>) {
+            auto result = functor(*stub);
+            if (result == lu::foreach_lambda_result::stop)
+               break;
+         } else {
+            functor(*stub);
+         }
+      }
    }
    //
    template<typename Functor>
@@ -72,6 +105,17 @@ namespace dovah {
             functor(*pair.second);
          }
       }
+      for (auto* stub : this->id_zero_forms.all) {
+         if (stub->form_type != ft)
+            continue;
+         if constexpr (std::is_invocable_r_v<lu::foreach_lambda_result, Functor, form_stub&>) {
+            auto result = functor(*stub);
+            if (result == lu::foreach_lambda_result::stop)
+               break;
+         } else {
+            functor(*stub);
+         }
+      }
    }
 
    template<typename Functor>
@@ -86,6 +130,15 @@ namespace dovah {
             functor(*pair.second);
          }
       }
+      for (auto* stub : this->id_zero_forms.active) {
+         if constexpr (std::is_invocable_r_v<lu::foreach_lambda_result, Functor, const form_stub&>) {
+            auto result = functor(*stub);
+            if (result == lu::foreach_lambda_result::stop)
+               break;
+         } else {
+            functor(*stub);
+         }
+      }
    }
    //
    template<typename Functor>
@@ -98,6 +151,15 @@ namespace dovah {
                break;
          } else {
             functor(*pair.second);
+         }
+      }
+      for (auto* stub : this->id_zero_forms.active) {
+         if constexpr (std::is_invocable_r_v<lu::foreach_lambda_result, Functor, form_stub&>) {
+            auto result = functor(*stub);
+            if (result == lu::foreach_lambda_result::stop)
+               break;
+         } else {
+            functor(*stub);
          }
       }
    }
@@ -117,6 +179,17 @@ namespace dovah {
             functor(*pair.second);
          }
       }
+      for (auto* stub : this->id_zero_forms.active) {
+         if (stub->form_type != ft)
+            continue;
+         if constexpr (std::is_invocable_r_v<lu::foreach_lambda_result, Functor, const form_stub&>) {
+            auto result = functor(*stub);
+            if (result == lu::foreach_lambda_result::stop)
+               break;
+         } else {
+            functor(*stub);
+         }
+      }
    }
    //
    template<typename Functor>
@@ -134,9 +207,22 @@ namespace dovah {
             functor(*pair.second);
          }
       }
+      for (auto* stub : this->id_zero_forms.active) {
+         if (stub->form_type != ft)
+            continue;
+         if constexpr (std::is_invocable_r_v<lu::foreach_lambda_result, Functor, form_stub&>) {
+            auto result = functor(*stub);
+            if (result == lu::foreach_lambda_result::stop)
+               break;
+         } else {
+            functor(*stub);
+         }
+      }
    }
    
    inline const form_stub* form_stub_collection::get_form_by_id(bare_form_id form_id, bool ignore_none_stubs) const {
+      if (form_id == 0)
+         return nullptr;
       auto& map = this->forms;
       auto  it  = map.find(form_id);
       if (it == map.end())
@@ -150,7 +236,9 @@ namespace dovah {
       return const_cast<form_stub*>(std::as_const(*this).get_form_by_id(form_id, ignore_none_stubs));
    }
    inline const form_stub* form_stub_collection::get_form_by_id(bare_form_id form_id, form_type ft, bool ignore_none_stubs) const {
-      if ((size_t)ft >= this->forms_by_type.size())
+      if (form_id == 0)
+         return nullptr;
+      if ((size_t)ft >= this->forms_by_type.size()) [[unlikely]]
          return nullptr;
       auto& map = this->forms_by_type[(size_t)ft];
       auto  it  = map.find(form_id);

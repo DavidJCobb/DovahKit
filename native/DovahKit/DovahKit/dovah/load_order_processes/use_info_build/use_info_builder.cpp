@@ -1,12 +1,14 @@
 #include "./use_info_builder.h"
 #include "dovah/_passkeys/build_use_info_during_load.h"
+#include "dovah/active_load_order.h"
 #include "dovah/form_stub.h"
 #include "dovah/form_use_info/entry.h"
 #include "dovah/form_use_info/entry_flags/base.h"
 #include "./use_info_builder_form_specific_data.h"
+#include "./worker_thread.h"
 
 namespace dovah::load_order_processes::use_info_build {
-   use_info_builder::use_info_builder(form_stub& s) : _stub(s) {
+   use_info_builder::use_info_builder(worker_thread& w, form_stub& s) : _worker(w), _stub(s) {
    }
    use_info_builder::~use_info_builder() {
       if (auto*& p = this->_form_specific_data) {
@@ -72,13 +74,59 @@ namespace dovah::load_order_processes::use_info_build {
          fsd->commit(*this);
          fsd->clear();
       }
-      for (auto& entry : this->_pending_uses.of_forms) {
-         if (auto* to_stub = entry.target_stub)
-            this->_stub._add_one_way_outbound_form_use({}, *to_stub, entry.flags);
-         else
-            this->_stub._add_one_way_outbound_form_use({}, entry.target_id, entry.flags);
+      {
+         auto& worker = this->_worker;
+         auto& alo    = this->_stub.get_load_order();
+         auto& fsc    = alo.get_form_stub_collection();
+
+         auto _commit_id = [this, &fsc, &worker](uint32_t form_id, uint32_t flags) {
+            if (!form_id)
+               return;
+         
+            auto& stub = this->_stub;
+            auto& list = stub.outbound;
+            auto  hint = list.lower_bound(form_id);
+            if (hint != list.end() && hint->first == form_id) { // form ID already in the outbound-use-info map?
+               auto& entry = hint->second;
+               ++entry.refcount;
+               entry.flags |= flags;
+               return;
+            }
+            //
+            // Else we have to do a lookup (and check for the case of a dangling use).
+            //
+            auto* used_stub = fsc.get_form_by_id(form_id, false);
+            if (!used_stub) {
+               //
+               // Dangling use; store it to be handled later on the main thread.
+               //
+               auto& dangling = worker.dangling_uses[&stub];
+               for (auto& item : dangling) {
+                  if (item.form_id == form_id) {
+                     ++item.refcount;
+                     item.flags |= flags;
+                     return;
+                  }
+               }
+               dangling.push_back({
+                  .flags    = flags,
+                  .form_id  = form_id,
+                  .refcount = 1,
+               });
+               return;
+            }
+            list.emplace_hint(hint, form_use_info::entry{
+               .other    = used_stub,
+               .refcount = 1,
+               .flags    = flags,
+            });
+         };
+
+         for (const auto& entry : this->_pending_uses.of_forms) {
+            _commit_id(entry.target_id, entry.flags);
+         }
+         this->_pending_uses.of_forms.clear();
       }
-      this->_pending_uses.of_forms.clear();
 
       for (const auto category : std::array{
          localization::category::description,
@@ -93,7 +141,7 @@ namespace dovah::load_order_processes::use_info_build {
    }
    
    [[nodiscard]] use_info_builder* use_info_builder::spawn_subordinate() noexcept {
-      auto sub = new use_info_builder(this->_stub);
+      auto sub = new use_info_builder(this->_worker, this->_stub);
       sub->_parent            = this;
       sub->_source_file       = this->_source_file;
       sub->_is_active_file    = this->_is_active_file;
@@ -103,7 +151,7 @@ namespace dovah::load_order_processes::use_info_build {
       return sub;
    }
    [[nodiscard]] use_info_builder use_info_builder::spawn_subordinate_on_stack() noexcept {
-      auto sub = use_info_builder(this->_stub);
+      auto sub = use_info_builder(this->_worker, this->_stub);
       sub._parent             = this;
       sub._source_file        = this->_source_file;
       sub._is_active_file     = this->_is_active_file;

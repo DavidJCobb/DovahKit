@@ -15,6 +15,23 @@
 #include "./utils/form_stubs/is_exterior_cell.h"
 
 namespace dovah {
+   form_stub_collection::~form_stub_collection() {
+      this->active_file_forms.clear();
+      for (auto& map : this->active_file_forms_by_type)
+         map.clear();
+      for (auto& map : this->forms_by_type)
+         map.clear();
+      for (auto [id, stub] : this->forms) {
+         delete stub;
+      }
+      this->forms.clear();
+
+      for (auto* stub : this->id_zero_forms.all)
+         delete stub;
+      this->id_zero_forms.all.clear();
+      this->id_zero_forms.active.clear();
+   }
+
    bare_form_id form_stub_collection::find_first_free_form_id_in_active_file(bare_form_id search_from) const noexcept {
       file_prefix active_prefix = this->owner.expected_active_file_prefix_post_save();
       if (active_prefix.is_undefined())
@@ -74,20 +91,44 @@ namespace dovah {
    form_stub* form_stub_collection::get_canonical_instance_of_singleton_form(form_type ft) const noexcept {
       if (!(form_type_info::lookup(ft).flags & form_type_info::flag::is_singleton))
          return nullptr;
-      uint16_t   length  = 0;
-      form_stub* longest = nullptr;
-      auto&      map     = this->forms_by_type[ft];
-      for (auto pair : map) {
-         auto* stub = pair.second;
+      
+      struct {
+         bool       exists      = false;
+         uint16_t   file_count  = 0;
+         uint32_t   file_offset = 0;
+         form_stub* stub        = nullptr;
+      } best_match;
+
+      auto _check_stub = [&best_match](form_stub* stub) {
          if (!stub)
-            continue;
-         const auto count = stub->source_file_count();
-         if (count > length) {
-            length  = count;
-            longest = stub;
+            return;
+         const auto count  = stub->source_file_count();
+         const auto offset = stub->get_source_file_info(-1)->offset;
+         if (best_match.exists) {
+            if (count < best_match.file_count)
+               return;
+            if (count == best_match.file_count && offset <= best_match.file_offset)
+               return;
          }
+         best_match = {
+            .exists      = true,
+            .file_count  = (uint16_t)count,
+            .file_offset = offset,
+            .stub        = stub,
+         };
+      };
+
+      const auto& map = this->forms_by_type[ft];
+      for (auto [_, stub] : map) {
+         _check_stub(stub);
       }
-      return longest;
+      for (auto* stub : this->id_zero_forms.all) {
+         if (stub->form_type != ft)
+            continue;
+         _check_stub(stub);
+      }
+
+      return best_match.stub;
    }
    form_stub& form_stub_collection::get_or_create_canonical_instance_of_singleton_form(form_type ft) {
       if (auto* stub = this->get_canonical_instance_of_singleton_form(ft))
@@ -175,13 +216,19 @@ namespace dovah {
    void form_stub_collection::_make_hardcoded_forms(lu::passkey<active_load_order>, tes::file& hardcoded_forms_file) {
       impl::_form_stub_collection::create_hardcoded_form_stubs(*this, hardcoded_forms_file);
    }
-   void form_stub_collection::_make_none_stubs(lu::passkey<active_load_order>, tes::file& none_stubs_file) {
-      impl::_form_stub_collection::create_none_stubs(*this, none_stubs_file);
+   void form_stub_collection::_make_none_stubs(lu::passkey<active_load_order>, tes::file& none_stubs_file, load_order_processes::use_info_build::dangling_uses_map& dangling_uses) {
+      impl::_form_stub_collection::create_none_stubs(*this, none_stubs_file, dangling_uses);
    }
    void form_stub_collection::_on_stub_flagged_as_edited(lu::passkey<form_stub>, form_stub& stub) {
-      this->active_file_forms[stub.form_id] = &stub;
-      auto& at = this->active_file_forms_by_type[stub.form_type];
-      at[stub.form_id] = &stub;
+      if (stub.form_id == 0) {
+         auto& list = this->id_zero_forms.active;
+         auto  it   = std::find(list.begin(), list.end(), &stub);
+         if (it == list.end())
+            list.push_back(&stub);
+      } else {
+         this->active_file_forms[stub.form_id] = &stub;
+         this->active_file_forms_by_type[stub.form_type][stub.form_id] = &stub;
+      }
       //
       // NOTE: Merely flagging a form stub as edited SHOULD NOT result in the active file being 
       // added to the stub's source file list (if not already present). Currently, our handling 
@@ -193,6 +240,7 @@ namespace dovah {
       this->forms.reserve((size_t)(expected_total_form_count * 1.1F) + 0x800);
    }
    void form_stub_collection::_store_newly_created_form(lu::passkey<requests::create_form>, form_stub& stub) {
+      assert(stub.form_id != 0);
       auto guard = std::lock_guard(this->forms_lock);
       this->forms[stub.form_id] = &stub;
       this->forms_by_type[stub.form_type][stub.form_id] = &stub;

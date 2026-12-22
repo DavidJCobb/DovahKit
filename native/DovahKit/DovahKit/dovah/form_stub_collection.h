@@ -11,8 +11,13 @@ namespace dovah {
    namespace callback_sets {
       struct data_load;
    }
-   namespace load_order_processes::build_form_stubs_from_file {
-      class process;
+   namespace load_order_processes {
+      namespace build_form_stubs_from_file {
+         class process;
+      }
+      namespace use_info_build {
+         class dangling_uses_map;
+      }
    }
    namespace requests {
       class create_form;
@@ -31,17 +36,19 @@ namespace dovah {
    class form_stub_collection;
    namespace impl::_form_stub_collection {
       extern void create_hardcoded_form_stubs(form_stub_collection&, tes::file&);
-      extern void create_none_stubs(form_stub_collection&, tes::file&);
+      extern void create_none_stubs(form_stub_collection&, tes::file&, load_order_processes::use_info_build::dangling_uses_map&);
    }
 
    class form_stub_collection {
       friend void impl::_form_stub_collection::create_hardcoded_form_stubs(form_stub_collection&, tes::file&);
-      friend void impl::_form_stub_collection::create_none_stubs(form_stub_collection&, tes::file&);
+      friend void impl::_form_stub_collection::create_none_stubs(form_stub_collection&, tes::file&, load_order_processes::use_info_build::dangling_uses_map&);
       friend load_order_processes::build_form_stubs_from_file::process;
       public:
          form_stub_collection(active_load_order& owner) : owner(owner) {}
          form_stub_collection(const form_stub_collection&) = delete;
          form_stub_collection& operator=(const form_stub_collection&) = delete;
+
+         ~form_stub_collection();
 
       protected:
          using _form_map = std::unordered_map<bare_form_id, form_stub*>;
@@ -97,6 +104,10 @@ namespace dovah {
          _typed_map_set forms_by_type;
          _form_map      active_file_forms; // forms defined OR overridden by the active file
          _typed_map_set active_file_forms_by_type;
+         struct {
+            std::vector<form_stub*> all;    // owned
+            std::vector<form_stub*> active; // defined or overridden
+         } id_zero_forms;
       protected:
          struct {
             std::vector<bare_form_id>    list;
@@ -159,7 +170,7 @@ namespace dovah {
       public: // passkeyed
          void _destroy_none_stub(lu::passkey<requests::create_form>, form_stub& none_stub);
          void _make_hardcoded_forms(lu::passkey<active_load_order>, tes::file& hardcoded_forms_file);
-         void _make_none_stubs(lu::passkey<active_load_order>, tes::file& none_stubs_file);
+         void _make_none_stubs(lu::passkey<active_load_order>, tes::file& none_stubs_file, load_order_processes::use_info_build::dangling_uses_map&);
          void _on_stub_flagged_as_edited(lu::passkey<form_stub>, form_stub&);
          void _reserve(lu::passkey<active_load_order>, size_t expected_total_form_count);
          void _store_newly_created_form(lu::passkey<requests::create_form>, form_stub&);

@@ -382,23 +382,6 @@ namespace dovah {
          if (flags)
             entry.flags |= flags;
       }
-      void form_stub::_add_one_way_outbound_form_use(_passkeys::build_use_info_during_load, bare_form_id used_form_id, form_use_info::entry_flag_underlying_type flags) {
-         //
-         // Please refer to the documentation comments in this function's other overload.
-         //
-         if (used_form_id == 0)
-            return;
-         auto& list  = this->outbound;
-         auto& entry = list[used_form_id];
-         if (!entry.other) {
-            entry.other = this->get_load_order().get_form_stub_collection().get_form_by_id(used_form_id, false);
-         }
-         entry.refcount++;
-         //
-         if (flags) {
-            entry.flags |= flags;
-         }
-      }
       void form_stub::_amend_source_file_flag(_passkeys::add_form_stub_source_file, const tes::file& file, tes::record_flag flag, bool clear_or_set) {
          const uint32_t mask = (uint32_t)1 << (size_t)flag;
          if (this->has_multiple_source_files()) {

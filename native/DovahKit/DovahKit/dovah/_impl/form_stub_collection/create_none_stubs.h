@@ -4,51 +4,37 @@
 #include "dovah/form_stub.h"
 #include "dovah/form_stub_collection.h"
 #include "dovah/form_type.h"
-#include "dovah/types/bare_form_id.h"
+#include "dovah/load_order_processes/use_info_build/dangling_use.h"
 
 namespace dovah::impl::_form_stub_collection {
    //
    // This is in its own file so that `form_stub::_add_source_file` can be friends with it, but 
    // not with the entire `form_stub_collection`.
    //
-   inline void create_none_stubs(form_stub_collection& self, tes::file& none_stubs_file) {
-      std::vector<bare_form_id> used_form_ids;
-      std::vector<form_stub*>   users;
-      for (auto& pair : self.forms) {
-         auto* stub = pair.second;
-         if (!stub)
-            continue;
-         bool found_any = false;
-         for (auto& pair : stub->outbound) {
-            if (pair.second.other) // if there's a stub pointer, then this isn't a dangling form-to-form reference
-               continue;
-            used_form_ids.push_back(pair.first);
-            found_any = true;
-         }
-         if (found_any)
-            users.push_back(stub);
-      }
-      if (used_form_ids.empty())
-         return;
-      for (auto id : used_form_ids) {
-         auto* stub = new form_stub;
-         stub->form_id   = id;
-         stub->form_type = form_type::none;
-         stub->_add_source_file({}, none_stubs_file, 0, 0);
-         //
-         self.forms_by_type[form_type::none][id] = stub;
-         self.forms[id] = stub;
-      }
-      //
-      // Simply creating the none-stubs isn't enough, though: the use info in the 
-      // referencing forms needs to be updated to point to the new none-stubs.
-      //
-      for (auto* user : users) {
-         for (auto& pair : user->outbound) {
-            if (pair.second.other)
-               continue;
-            pair.second.other = self.get_form_by_id(pair.first, form_type::none);
+   inline void create_none_stubs(form_stub_collection& self, tes::file& none_stubs_file, load_order_processes::use_info_build::dangling_uses_map& dangling_uses) {
+      for (const auto& [user_stub, uses] : dangling_uses) {
+         assert(!!user_stub);
+         for (const auto& use : uses) {
+            auto       used_id   = use.form_id;
+            form_stub* used_stub = self.get_form_by_id(used_id);
+            if (used_stub) {
+               assert(used_stub->is_none_stub() && "Somehow, the use of a non-none-stub has been tracked as a dangling use?!");
+            } else {
+               used_stub = new form_stub;
+               used_stub->form_id   = used_id;
+               used_stub->form_type = form_type::none;
+               used_stub->_add_source_file({}, none_stubs_file, 0, use.flags);
+               //
+               self.forms_by_type[form_type::none][used_id] = used_stub;
+               self.forms[used_id] = used_stub;
+            }
+
+            auto& outbound_use = user_stub->outbound[used_id];
+            outbound_use.other    = used_stub;
+            outbound_use.flags    = use.flags;
+            outbound_use.refcount = use.refcount;
          }
       }
+      dangling_uses.clear();
    }
 }

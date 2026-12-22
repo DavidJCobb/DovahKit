@@ -1,7 +1,9 @@
 #pragma once
 #include <cstdint>
+#include <exception>
 #include <thread>
 #include <vector>
+#include "./dangling_use.h"
 namespace dovah {
    class active_load_order;
    class form_stub;
@@ -36,6 +38,7 @@ namespace dovah::load_order_processes::use_info_build {
          inline bool is_active() const noexcept { return this->thread.get_id() != std::thread::id(); }
          float assess_load_progress() const noexcept;
 
+         dangling_uses_map dangling_uses;
          struct {
             std::exception_ptr captured;
             size_t thrown_at_file_offset = 0;

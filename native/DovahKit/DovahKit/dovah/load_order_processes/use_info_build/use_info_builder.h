@@ -30,12 +30,12 @@ namespace dovah::load_order_processes::use_info_build {
 
       protected:
          struct pending_entry {
-            form_stub*   target_stub = nullptr; // form stub
-            bare_form_id target_id   = 0;       // form ID
+            bare_form_id target_id = 0; // form ID
             form_use_info::entry_flag_underlying_type flags = 0;
          };
          
-         form_stub& _stub;
+         worker_thread& _worker;
+         form_stub&     _stub;
          const tes::file* _source_file = nullptr;
          bool _is_active_file    = false;
          bool _is_base_record    = false;
@@ -49,7 +49,7 @@ namespace dovah::load_order_processes::use_info_build {
          use_info_builder*   _parent = nullptr;
          
       protected:
-         use_info_builder(form_stub& s);
+         use_info_builder(worker_thread&, form_stub&);
       public:
          ~use_info_builder();
          

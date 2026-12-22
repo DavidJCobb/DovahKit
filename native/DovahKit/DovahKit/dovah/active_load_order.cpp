@@ -405,44 +405,42 @@ namespace dovah {
       // Note that parent form relationships, tracked during load, exist as outbound use 
       // info.
       //
+      auto workers = lu::arrays::make_filled<load_order_processes::use_info_build::worker_thread, 8>(*this);
       {
-         auto workers = lu::arrays::make_filled<load_order_processes::use_info_build::worker_thread, 8>(*this);
-         {
-            auto count_per = this->_forms.count_all_forms() / workers.size();
-            for (auto& entry : workers)
-               entry.reserve(count_per + 1);
-         }
-         int which_thread = 0;
-         // Inbound first, since we can multi-thread that
-         this->_forms.for_each_form([&workers, &which_thread](form_stub& stub) {
-            workers[which_thread].add_to_queue(&stub);
-            if (++which_thread >= workers.size())
-               which_thread = 0;
-         });
-         for (auto& thread : workers)
-            thread.start();
-         for (auto& thread : workers)
-            thread.wait_for();
-         {
-            const size_t no_offset = workers.size();
+         auto count_per = this->_forms.count_all_forms() / workers.size();
+         for (auto& entry : workers)
+            entry.reserve(count_per + 1);
+      }
+      int which_thread = 0;
+      // Inbound first, since we can multi-thread that
+      this->_forms.for_each_form([&workers, &which_thread](form_stub& stub) {
+         workers[which_thread].add_to_queue(&stub);
+         if (++which_thread >= workers.size())
+            which_thread = 0;
+      });
+      for (auto& thread : workers)
+         thread.start();
+      for (auto& thread : workers)
+         thread.wait_for();
+      {
+         const size_t no_offset = workers.size();
 
-            size_t earliest_offset = no_offset;
-            for (size_t i = 0; i < workers.size(); ++i) {
-               auto& thread = workers[i];
-               if (!thread.exception.captured)
-                  continue;
+         size_t earliest_offset = no_offset;
+         for (size_t i = 0; i < workers.size(); ++i) {
+            auto& thread = workers[i];
+            if (!thread.exception.captured)
+               continue;
 
-               if (earliest_offset == no_offset) {
+            if (earliest_offset == no_offset) {
+               earliest_offset = i;
+            } else {
+               if (thread.exception.thrown_at_file_offset < workers[earliest_offset].exception.thrown_at_file_offset)
                   earliest_offset = i;
-               } else {
-                  if (thread.exception.thrown_at_file_offset < workers[earliest_offset].exception.thrown_at_file_offset)
-                     earliest_offset = i;
-               }
             }
-            if (earliest_offset != no_offset) {
-               auto captured = std::move(workers[earliest_offset].exception.captured);
-               std::rethrow_exception(captured);
-            }
+         }
+         if (earliest_offset != no_offset) {
+            auto captured = std::move(workers[earliest_offset].exception.captured);
+            std::rethrow_exception(captured);
          }
       }
       //
@@ -451,7 +449,9 @@ namespace dovah {
       // build inbound use info. None-stubs need to be built first so that the 
       // references to them are properly made bidirectional.
       //
-      this->_forms._make_none_stubs({}, *this->_files.dummies.none_stubs);
+      for (auto& worker : workers) {
+         this->_forms._make_none_stubs({}, *this->_files.dummies.none_stubs, worker.dangling_uses);
+      }
       this->_forms.for_each_form([](form_stub& user) {
          if (user.form_type == form_type::none) // none-type forms (which are usually, but not always, none-stubs) should never use other forms, so we can skip them
             return;

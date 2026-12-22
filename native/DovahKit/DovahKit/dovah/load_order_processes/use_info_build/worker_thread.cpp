@@ -36,7 +36,7 @@ namespace dovah::load_order_processes::use_info_build {
          const bool can_be_parent = fti.flags & form_type_info::flag::can_have_children;
          const auto file_count    = stub->source_file_count();
 
-         use_info_builder uib(*stub);
+         use_info_builder uib(*this, *stub);
          for (uint16_t i = 0; i < file_count; ++i) {
             const auto* source_info = stub->get_source_file_info(i);
             assert(!!source_info);
