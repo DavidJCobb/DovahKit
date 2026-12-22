@@ -6,7 +6,6 @@ namespace dovah::exceptions::file_parse_errors {
       public:
          enum class problem_type {
             out_of_bounds,
-            zero_is_not_allowed,
          };
 
       public:

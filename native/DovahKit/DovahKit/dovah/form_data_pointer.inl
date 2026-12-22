@@ -78,6 +78,11 @@ namespace dovah {
          this->_stub = other._stub;
          other._stub = nullptr;
       }
+      TEMPLATE_PARAMS
+      CLASS_NAME::~form_data_pointer() {
+         this->_dec();
+         this->_stub = nullptr;
+      }
 
       TEMPLATE_PARAMS
       constexpr CLASS_NAME::operator bool() const noexcept {

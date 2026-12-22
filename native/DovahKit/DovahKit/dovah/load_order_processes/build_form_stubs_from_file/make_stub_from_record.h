@@ -17,7 +17,7 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
 
       auto expected_form_id = utils::form_ids::record_id_to_form_id(source_file, header.record_id);
       if (!expected_form_id.has_value()) {
-         invalid_id_exception::problem_type type;
+         invalid_id_exception::problem_type type = {};
 
          switch (expected_form_id.error()) {
             case utils::form_ids::record_id_to_form_id_error::out_of_bounds:
@@ -38,14 +38,6 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
          );
       }
       auto form_id = expected_form_id.value();
-      if (form_id == 0) {
-         throw invalid_id_exception(
-            source_file,
-            record_offset,
-            header,
-            invalid_id_exception::problem_type::zero_is_not_allowed
-         );
-      }
 
       auto* stub = new form_stub;
       stub->_add_source_file({}, const_cast<tes::file&>(source_file), (uint32_t)record_offset, (uint32_t)header.flags);

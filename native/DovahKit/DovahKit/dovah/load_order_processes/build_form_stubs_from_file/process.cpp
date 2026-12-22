@@ -24,6 +24,7 @@
    #include "./update_stub_addenda_on_commit.h"
 
    #include "dovah/notices/file_parse_warnings/esl_defined_an_interior_cell.h"
+   #include "dovah/notices/file_parse_warnings/form_has_form_id_zero.h"
    #include "dovah/notices/file_parse_warnings/form_initial_record_is_partial.h"
    #include "dovah/notices/file_parse_warnings/the_game_doesnt_load_new_actor_value_infos.h"
 #pragma endregion
@@ -707,11 +708,22 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
       const bare_form_id form_id    = stub->form_id;
       form_stub*         new_parent = utils::form_stubs::get_parent_form(*stub); // set by caller before calling us
 
-      form_stub* existing_form = nullptr;
-      {
+      const bool is_singleton_form = (form_type_info::lookup(stub->form_type).flags & form_type_info::flag::is_singleton);
+      form_stub* existing_form     = nullptr;
+      if (form_id != 0) {
          auto it = fsc.forms.find(form_id);
          if (it != fsc.forms.end())
             existing_form = it->second;
+      } else if (is_singleton_form) {
+         //
+         // ID-zero forms only override if they're singletons.
+         //
+         auto& list = fsc.id_zero_forms.all;
+         auto  it   = std::find_if(list.begin(), list.end(), [stub](form_stub* prior) {
+            return prior->form_type == stub->form_type;
+         });
+         if (it != list.end())
+            existing_form = *it;
       }
 
       if (existing_form) { // is this an override?
@@ -795,19 +807,41 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
          //
          // Insert the stub into the form maps:
          //
-         auto& type = fsc.forms_by_type[stub->form_type];
-         fsc.forms[form_id] = stub;
-         type[form_id] = stub;
+         if (form_id != 0) {
+            fsc.forms[form_id] = stub;
+            fsc.forms_by_type[stub->form_type][form_id] = stub;
+         } else {
+            fsc.id_zero_forms.all.push_back(stub);
+         }
       }
       //
       // We've either stored the stub as new, or treated it as an override (moving relevant data to the 
       // existing stub, deleting the new stub, and overwriting `stub` with a pointer to the existing stub). 
+      // Past this point, we can no longer delete the stub.
+      //
+      if (form_id == 0) {
+         if (callbacks.on_warning) {
+            (callbacks.on_warning)(
+               notices::file_parse_warnings::form_has_form_id_zero(
+                  source_file.path().filename().string(),
+                  *stub
+               )
+            );
+         }
+      }
       //
       // Place the stub inside of the active file form maps, if appropriate.
       //
       if (this->_source_file_is_active) {
-         fsc.active_file_forms[form_id] = stub;
-         fsc.active_file_forms_by_type[stub->form_type][form_id] = stub;
+         if (form_id != 0) {
+            fsc.active_file_forms[form_id] = stub;
+            fsc.active_file_forms_by_type[stub->form_type][form_id] = stub;
+         } else {
+            auto& list = fsc.id_zero_forms.active;
+            auto  it   = std::find(list.begin(), list.end(), stub);
+            if (it == list.end())
+               list.push_back(stub);
+         }
       }
       //
       // Finally, some finishing touches.
@@ -816,7 +850,7 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
          *stub,
          new_parent
       );
-      if (form_type_info::lookup(stub->form_type).flags & form_type_info::flag::is_singleton) {
+      if (is_singleton_form) {
          load_order_processes::build_form_stubs_from_file::set_file_list_for_newest_singleton_stub(
             fsc,
             callbacks,

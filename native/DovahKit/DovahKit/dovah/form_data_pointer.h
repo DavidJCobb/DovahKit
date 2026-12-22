@@ -67,6 +67,7 @@ namespace dovah {
          explicit form_data_pointer(const untyped_form_data_pointer& other);
          form_data_pointer(const form_data_pointer& other);
          constexpr form_data_pointer(form_data_pointer&& other) noexcept;
+         ~form_data_pointer();
 
          // same-template assignment operators don't need the type-checking
          form_data_pointer& operator=(const form_data_pointer& other);
