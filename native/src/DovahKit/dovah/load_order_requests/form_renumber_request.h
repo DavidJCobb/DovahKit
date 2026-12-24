@@ -15,7 +15,7 @@ namespace dovah {
          bare_form_id_t   desiredID = 0;
          
          form_renumber_request(file_load_order& o, form_stub& target);
-         form_renumber_request(form_renumber_request&&);
+         form_renumber_request(form_renumber_request&&) noexcept;
          form_renumber_request(const form_renumber_request&) = delete;
          form_renumber_request& operator=(const form_renumber_request&) = delete;
          

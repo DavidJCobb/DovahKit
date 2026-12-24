@@ -435,7 +435,7 @@ namespace dovah {
          // into the Creation Kit.
          //
          auto stub = new form_stub();
-         stub->formID    = 0x031;
+         stub->formID    = hardcoded_form_ids::DefaultObjectManager;
          stub->form_type = form_type_info::signature_to_form_type('DOBJ');
          //
          lo._accept_hardcoded_form(stub);

@@ -4,7 +4,7 @@
 namespace dovah {
    form_renumber_request::form_renumber_request(file_load_order& o, form_stub& t) : owner(o), target(t) {
    }
-   form_renumber_request::form_renumber_request(form_renumber_request&& other) : owner(other.owner), target(other.target) {
+   form_renumber_request::form_renumber_request(form_renumber_request&& other) noexcept : owner(other.owner), target(other.target) {
       this->desiredID = other.desiredID;
    }
    form_renumber_request::~form_renumber_request() {

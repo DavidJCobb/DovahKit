@@ -3,6 +3,7 @@
 #include "helpers/string/strieq_ascii.h"
 #include "helpers/unordered_map.h"
 #include "../data/game/hardcoded_form_ids_ignore_record_id_prefix.h"
+#include "../data/hardcoded_form_ids.h"
 #include "../data/form_id_constants.h"
 #include "../exceptions/enums/form_creation_error_code.h"
 #include "../form_stub.h"
@@ -79,6 +80,9 @@ namespace {
    // skipped. Setting this bool to (true) will skip these tasks.
    //
    constexpr bool ALL_FORM_TYPES_ARE_IMPLEMENTED_YES_IM_SURE = false;
+
+   // DISABLED until I can figure out how the hell to do this.
+   constexpr bool allow_renumbering_singleton_forms = false;
 }
 
 namespace dovah {
@@ -612,6 +616,22 @@ namespace dovah {
       auto* new_parent = stub->get_parent_form();
 
       const bool is_singleton_form = (form_type_info::lookup(stub->form_type).flags & form_type_info::flag::is_singleton);
+      uint32_t singleton_prior_form_id = 0;
+      std::optional<std::vector<form_stub::file_data>> singleton_prior_files; // std::optional, just to avoid std::vector's initial heap allocation when we don't use the vector
+      if (is_singleton_form) {
+         auto* prior_canonical = this->get_canonical_instance_of_singleton_form(stub->form_type);
+         if (prior_canonical) {
+            singleton_prior_form_id = prior_canonical->formID;
+            auto&    list  = singleton_prior_files.emplace();
+            uint16_t count = prior_canonical->source_file_count();
+            for (uint16_t i = 0; i < count; ++i) {
+               auto* data = prior_canonical->get_source_file_info(i);
+               if (!data || !data->pointer)
+                  continue;
+               list.push_back(*data);
+            }
+         }
+      }
 
       form_stub* existing_form = nullptr;
       if (formID) {
@@ -876,7 +896,7 @@ namespace dovah {
       //
       // Special-case behaviors.
       //
-      if (is_singleton_form) {
+      if (singleton_prior_files.has_value()) {
          //
          // There are a limited number of form types in Bethesda RPGs that are handled specially: the 
          // game will only ever create one instance of the form in question, and all subsequent records 
@@ -888,49 +908,37 @@ namespace dovah {
          // form stub, grab the last inserted DOBJ form stub and copy its source file information into 
          // the new form stub. (Why only the last inserted DOBJ stub? Because it, in turn, will have the 
          // information from its own predecessor, and so on.)
+         // 
+         // The logic for doing this is easiest to reason about if we grab the canonical stub's source 
+         // file list before we handle any "stub replaces stub when overriding" logic, and then just go 
+         // ahead and totally clobber this stub's file list with an updated one.
          //
-         auto* prior = this->get_canonical_instance_of_singleton_form(stub->form_type);
-         if (prior && prior != stub) {
-            std::vector<form_stub::file_data> stub_files;
-            if (prior) {
-               uint16_t count = prior->source_file_count();
-               for (uint16_t i = 0; i < count; ++i) {
-                  auto* data = prior->get_source_file_info(i);
-                  if (!data || !data->pointer)
-                     continue;
-                  stub_files.push_back(*data);
-               }
-               //
-               // Also, let's log a load warning if this singleton form is redundantly defined within the 
-               // current file.
-               //
-               auto* pf = prior->get_source_file_info();
-               auto* sf = stub->get_source_file_info();
-               if (pf && sf && pf->pointer == sf->pointer) {
+         auto& source_files = *singleton_prior_files;
+         if (auto* this_file = stub->get_source_file_info(-1)) {
+            //
+            // Check if this singleton is redundantly defined multiple times within this file; if so, 
+            // warn.
+            //
+            for (auto& entry : source_files) {
+               if (entry.pointer == this_file->pointer) {
                   notices::file_load_warnings::singleton_form_is_redundantly_defined notice;
-                  notice.source_file = sf->pointer->get_filename();
-                  notice.previous_form_id = prior->formID;
+                  notice.source_file      = this_file->pointer->get_filename();
+                  notice.previous_form_id = singleton_prior_form_id;
                   notice.record = {
                      .local_id  = stub->formID,
                      .global_id = formID,
                      .form_type = stub->form_type,
                   };
                   this->_log_warning(notice);
+                  break;
                }
             }
             //
-            // And of course, the new stub already knows its file information, so let's grab that, too.
+            // Next, add this file to the source files list.
             //
-            uint16_t count = stub->source_file_count();
-            for (uint16_t i = 0; i < count; ++i) {
-               auto* data = stub->get_source_file_info(i);
-               if (!data || !data->pointer)
-                  continue;
-               stub_files.push_back(*data);
-            }
-            //
-            stub->_set_source_file_list(stub_files);
+            source_files.push_back(*this_file);
          }
+         stub->_set_source_file_list(source_files);
       }
       //
       return form_id_status::valid;
@@ -2245,41 +2253,62 @@ namespace dovah {
       using exception  = exceptions::form_renumber_failed;
       using error_code = exception::error_code;
 
+      bool is_renumbering_singleton  = false;
+      bool restoring_to_hardcoded_id = false;
+      if constexpr (allow_renumbering_singleton_forms) {
+         //
+         // Allow renumbering singleton forms even if they're not originally defined within the active 
+         // file; and if a singleton form has a hardcoded form ID, always allow renumbering it back to 
+         // that form ID.
+         //
+         if (stub.form_type == form_type::default_object_manager) {
+            is_renumbering_singleton = true;
+            restoring_to_hardcoded_id = desiredID == hardcoded_form_ids::DefaultObjectManager;
+         } else if (form_type_info::lookup(stub.form_type).flags & form_type_info::flag::is_singleton) {
+            is_renumbering_singleton = true;
+         }
+         if (is_renumbering_singleton) {
+            throw exception(error_code::cannot_renumber_non_canonical_singleton_stub, stub);
+         }
+      }
+
       form_renumber_request result(*this, stub);
       result.desiredID = desiredID;
-      //
-      if (stub.is_hardcoded()) {
-         throw exception(error_code::form_is_hardcoded, stub);
-      }
-      if (desiredID == 0) {
-         throw exception(error_code::form_id_is_zero, stub);
-      }
-      if (!this->active_file) {
-         throw exception(error_code::no_active_file, stub);
-      }
-      if (!this->is_defined_in_active_file(stub)) {
-         throw exception(error_code::form_is_not_from_active_file, stub);
-      }
-      assert(!this->files.empty());
-      {
-         const auto prefix = this->expected_active_file_prefix_post_save();
-         if (desiredID > prefix.max_form_id()) {
-            throw exception(error_code::form_id_is_out_of_bounds, stub);
+      
+      if (!restoring_to_hardcoded_id) {
+         if (!is_renumbering_singleton && stub.is_hardcoded()) {
+            throw exception(error_code::form_is_hardcoded, stub);
          }
-         if (!prefix.can_co_opt_hardcoded_range() && (desiredID & 0x00FFFFFF) <= dovah::max_hardcoded_form_id) {
-            throw exception(error_code::form_id_is_in_hardcoded_range, stub);
+         if (desiredID == 0) {
+            throw exception(error_code::form_id_is_zero, stub);
+         }
+         if (!this->active_file) {
+            throw exception(error_code::no_active_file, stub);
+         }
+         if (!is_renumbering_singleton && !this->is_defined_in_active_file(stub)) {
+            throw exception(error_code::form_is_not_from_active_file, stub);
+         }
+         assert(!this->files.empty());
+         {
+            const auto prefix = this->expected_active_file_prefix_post_save();
+            if (desiredID > prefix.max_form_id()) {
+               throw exception(error_code::form_id_is_out_of_bounds, stub);
+            }
+            if (!prefix.can_co_opt_hardcoded_range() && (desiredID & 0x00FFFFFF) <= dovah::max_hardcoded_form_id) {
+               throw exception(error_code::form_id_is_in_hardcoded_range, stub);
+            }
+         }
+         {
+            auto dst_prefix = file_prefix::from_form_id(desiredID, this->current_game == game::skyrim_classic);
+            if (this->index_of_prefix(dst_prefix) < 0) {
+               throw exception(error_code::form_id_is_out_of_bounds, stub);
+            }
          }
       }
-      {
-         auto dst_prefix = file_prefix::from_form_id(desiredID, this->current_game == game::skyrim_classic);
-         if (this->index_of_prefix(dst_prefix) < 0) {
-            throw exception(error_code::form_id_is_out_of_bounds, stub);
-         }
-      }
-      //
+      
       auto guard1 = std::lock_guard(this->forms_lock);
       auto guard2 = std::lock_guard(this->form_creation_request_info.lock);
-      if (this->has_form(desiredID)) {
+      if (!restoring_to_hardcoded_id && this->has_form(desiredID)) {
          throw exception(error_code::form_id_is_occupied, stub);
       }
       auto& list = this->form_creation_request_info.reserved_formIDs;
