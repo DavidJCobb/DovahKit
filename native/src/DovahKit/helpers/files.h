@@ -25,7 +25,10 @@ namespace cobb {
       protected:
          void*    _view  = nullptr;
          uint64_t _size  = 0;
-         uint32_t _error = 0; // WinAPI error
+         struct {
+            uint32_t posix  = 0; // errno
+            uint32_t winapi = 0;
+         } _error;
       public:
          mapped_file() noexcept {}
          mapped_file(wchar_t const* path) noexcept { this->open(path); }
@@ -43,8 +46,9 @@ namespace cobb {
          void open(wchar_t const* path) noexcept;
          void open(FILE* handle) noexcept;
          
-         constexpr operator bool() const noexcept { return !(this->_error) && this->_view != nullptr; }
-         constexpr uint32_t get_error() const noexcept { return this->_error; }
+         constexpr operator bool() const noexcept { return !(this->_error.posix || this->_error.winapi) && this->_view != nullptr; }
+         constexpr uint32_t get_posix_error() const noexcept { return this->_error.posix; }
+         constexpr uint32_t get_winapi_error() const noexcept { return this->_error.winapi; }
         
          uint32_t read_from(uint32_t pos, void* buffer, uint32_t size) const noexcept {
             std::uintptr_t addr = (std::uintptr_t)this->_view + pos;

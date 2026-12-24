@@ -32,6 +32,11 @@ namespace dovah {
 
       uint32_t code = 0;
    };
+   struct bsa_posix_load_exception : public bsa_load_exception {
+      bsa_posix_load_exception() : bsa_load_exception("BSA POSIX load error") {}
+
+      uint32_t code = 0;
+   };
 
    class bsa_archive {
       public:

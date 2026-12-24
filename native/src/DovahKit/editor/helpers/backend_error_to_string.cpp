@@ -78,7 +78,7 @@ namespace editor_helpers {
                         detail = QObject::tr("Insufficient memory.", disambig);
                         break;
                      case EISDIR:
-                        detail = QObject::tr("The \"file\" is actually a directory and therefore cannot be opened for writing.", disambig);
+                        detail = QObject::tr("The \"file\" is actually a directory and therefore cannot be opened.", disambig);
                         break;
                      case ENOTDIR:
                         detail = QObject::tr("The specified path is not a directory.", disambig);
