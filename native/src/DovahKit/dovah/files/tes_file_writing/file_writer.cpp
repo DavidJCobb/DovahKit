@@ -229,6 +229,30 @@ namespace dovah::tes_file_writing {
                return false;
             });
          }
+         //
+         // As of SSE v1.7:
+         //
+         for (const form_type ft : std::array{
+            form_type::dialogue_branch,
+            form_type::scene,
+            form_type::topic,
+            form_type::topic_info,
+         }) {
+            this->owner.for_each_active_file_override_of_type(ft, [&opened, &record](const form_stub* stub) {
+               if (!opened) {
+                  record.open_next_subrecord('ONAM');
+                  opened = true;
+               }
+               auto& subrecord = record.get_current_subrecord();
+               subrecord.write(stub->formID);
+               return false;
+            });
+         }
+         //
+         // Hygiene:
+         //
+         if (opened)
+            record.get_current_subrecord().close();
       }
       //
       // TODO: SCRN? xEdit lists it in their definitions, but it doesn't appear in any Skyrim Classic masters.
