@@ -101,7 +101,7 @@
             </Expand>
          </Synthetic>
          <Synthetic Name="[source records]" Condition="_has_stub_flag(flag::has_multiple_source_records)">
-            <DisplayString>{_source_records.entries,d} source records</DisplayString>
+            <DisplayString>{_source_records.count,d} source records</DisplayString>
             <Expand>
                <ArrayItems>
                   <Size>_source_records.count</Size>
