@@ -267,7 +267,7 @@ namespace dovah {
       this->_do_custom_parse_impl(reader, loader);
    }
 
-   #pragma region form_stub file list
+   #pragma region Source records (protected/private)
       void form_stub::_add_source_record(owner_file_t& f, uint32_t offset, uint32_t record_flags) {
          if (!this->has_multiple_source_records()) {
             if (!this->_source_record) {

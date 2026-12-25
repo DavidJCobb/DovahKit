@@ -202,12 +202,12 @@ namespace dovah {
          void do_custom_parse(tes_file_reading::basic_reader* reader, custom_parse_functor_type loader) noexcept;
          
          #pragma region Source records
-            constexpr const source_record* get_source_record_info(int16_t file_index = -1) const noexcept;
-            constexpr bool source_files_include(const owner_file_t*) const noexcept;
+            constexpr owner_file_t* get_nth_source_record_file(int16_t) const noexcept;
+            constexpr const source_record* get_source_record_info(int16_t i = -1) const noexcept;
             constexpr bool has_any_source_records() const noexcept;
             constexpr bool has_multiple_source_records() const noexcept;
+            constexpr bool source_files_include(const owner_file_t*) const noexcept;
             constexpr int16_t source_record_count() const noexcept;
-            constexpr owner_file_t* get_nth_source_record_file(int16_t) const noexcept;
          #pragma endregion
          
          bool can_unload_form() const noexcept;
@@ -226,7 +226,6 @@ namespace dovah {
 
          constexpr uint32_t get_record_flags() const noexcept;
          constexpr bool test_record_flags(uint32_t mask) const noexcept;
-         constexpr bool test_record_flags_for_file(uint32_t mask, int16_t file_index) const noexcept;
          void edit_record_flags(uint32_t mask, bool clear_or_set) noexcept; // also sets the form as edited
 
          #pragma region Addenda helper functions

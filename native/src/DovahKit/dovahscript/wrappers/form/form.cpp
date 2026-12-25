@@ -149,7 +149,7 @@ namespace {
          lua_pushnil(L);
          return 1;
       }
-      int get_source_file_list(lua_State* L) {
+      int get_source_record_list(lua_State* L) {
          auto& self = get_wrapper_for_thiscall<cls>(L);
          if (!self.stub)
             return 0;
@@ -278,12 +278,12 @@ namespace {
 
 namespace dovahscript::wrappers {
    /*static*/ cls::method_list_t cls::metatable_methods = {
-      { "delete",               &_methods::delete_ },
-      { "duplicate",            &_methods::duplicate },
-      { "form_id_to_string",    &_methods::form_id_to_string },
-      { "get_last_source_file", &_methods::get_last_source_file },
-      { "get_source_file_list", &_methods::get_source_file_list },
-      { "get_user_forms",       &_methods::get_user_forms },
+      { "delete",                 &_methods::delete_ },
+      { "duplicate",              &_methods::duplicate },
+      { "form_id_to_string",      &_methods::form_id_to_string },
+      { "get_last_source_file",   &_methods::get_last_source_file },
+      { "get_source_record_list", &_methods::get_source_record_list },
+      { "get_user_forms",         &_methods::get_user_forms },
    };
    /*static*/ cls::method_list_t cls::metatable_getters = {
       { "editor_id", &_getters::editor_id },

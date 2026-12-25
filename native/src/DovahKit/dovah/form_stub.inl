@@ -6,6 +6,11 @@ namespace dovah {
       constexpr form_stub::source_record* form_stub::_get_source_record_info(int16_t i) noexcept {
          return const_cast<source_record*>(std::as_const(*this).get_source_record_info(i));
       }
+      constexpr form_stub::owner_file_t* form_stub::get_nth_source_record_file(int16_t i) const noexcept {
+         if (auto* data = this->get_source_record_info(i))
+            return data->source_file;
+         return nullptr;
+      }
       constexpr const form_stub::source_record* form_stub::get_source_record_info(int16_t i) const noexcept {
          if (!this->has_multiple_source_records()) {
             if (i != 0 && i != -1)
@@ -18,7 +23,14 @@ namespace dovah {
             return nullptr;
          return &this->_source_records.entries[i];
       }
-
+      constexpr bool form_stub::has_any_source_records() const noexcept {
+         if (!this->has_multiple_source_records())
+            return this->_source_record;
+         return this->_source_records.entries != nullptr;
+      }
+      constexpr bool form_stub::has_multiple_source_records() const noexcept {
+         return this->flags & flag::has_multiple_source_records;
+      }
       constexpr bool form_stub::source_files_include(const owner_file_t* f) const noexcept {
          if (!this->has_multiple_source_records())
             return this->_source_record.source_file == f;
@@ -28,14 +40,6 @@ namespace dovah {
                return true;
          return false;
       }
-      constexpr bool form_stub::has_any_source_records() const noexcept {
-         if (!this->has_multiple_source_records())
-            return this->_source_record;
-         return this->_source_records.entries != nullptr;
-      }
-      constexpr bool form_stub::has_multiple_source_records() const noexcept {
-         return this->flags & flag::has_multiple_source_records;
-      }
       constexpr int16_t form_stub::source_record_count() const noexcept {
          if (!this->has_multiple_source_records()) {
             if (!this->_source_record)
@@ -43,11 +47,6 @@ namespace dovah {
             return 1;
          }
          return this->_source_records.count;
-      }
-      constexpr form_stub::owner_file_t* form_stub::get_nth_source_record_file(int16_t i) const noexcept {
-         if (auto* data = this->get_source_record_info(i))
-            return data->source_file;
-         return nullptr;
       }
    #pragma endregion
 
@@ -69,10 +68,7 @@ namespace dovah {
          return info->flags;
       }
       constexpr bool form_stub::test_record_flags(uint32_t mask) const noexcept {
-         return this->test_record_flags_for_file(mask, -1);
-      }
-      constexpr bool form_stub::test_record_flags_for_file(uint32_t mask, int16_t file_index) const noexcept {
-         auto* info = this->get_source_record_info(file_index);
+         auto* info = this->get_source_record_info(-1);
          if (!info)
             return false;
          return (info->flags & mask) == mask;
