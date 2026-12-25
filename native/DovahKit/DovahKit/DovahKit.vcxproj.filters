@@ -1117,9 +1117,6 @@
     <ClInclude Include="dovah\notices\file_parse_warnings\esl_defined_an_interior_cell.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="dovah\load_order_processes\build_form_stubs_from_file\set_file_list_for_newest_singleton_stub.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="dovah\notices\file_parse_warnings\singleton_form_is_redundantly_defined.h">
       <Filter>Header Files</Filter>
     </ClInclude>

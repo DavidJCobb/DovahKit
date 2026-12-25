@@ -368,7 +368,6 @@
     <ClInclude Include="dovah\load_order_processes\build_form_stubs_from_file\make_stub_from_record.h" />
     <ClInclude Include="dovah\load_order_processes\build_form_stubs_from_file\process.h" />
     <ClInclude Include="dovah\load_order_processes\build_form_stubs_from_file\process_params.h" />
-    <ClInclude Include="dovah\load_order_processes\build_form_stubs_from_file\set_file_list_for_newest_singleton_stub.h" />
     <ClInclude Include="dovah\load_order_processes\build_form_stubs_from_file\threads\exterior_cells_and_children.h" />
     <ClInclude Include="dovah\load_order_processes\build_form_stubs_from_file\threads\forms_of_type.h" />
     <ClInclude Include="dovah\load_order_processes\build_form_stubs_from_file\threads\game_settings.h" />
