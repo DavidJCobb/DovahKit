@@ -139,7 +139,7 @@ namespace {
             return 1;
          }
          auto* stub = self.stub;
-         auto* file = stub->get_file_at_index(-1);
+         auto* file = stub->get_nth_source_record_file(-1);
          if (!file) {
             lua_pushnil(L);
             return 1;
@@ -154,12 +154,12 @@ namespace {
          if (!self.stub)
             return 0;
          auto* stub = self.stub;
-         auto  size = stub->source_file_count();
+         auto  size = stub->source_record_count();
          lua_createtable(L, size, 0);
          auto  tbli = lua_gettop(L);
          int   j    = 1;
          for (decltype(size) i = 0; i < size; ++i) {
-            const auto* file = stub->get_file_at_index(i);
+            const auto* file = stub->get_nth_source_record_file(i);
             if (_stub_source_file_to_table(L, file)) {
                lua_rawseti(L, tbli, j);
                ++j;

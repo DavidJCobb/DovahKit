@@ -9,6 +9,7 @@
 #include <vector>
 #include "helpers/multiheap.h"
 #include "./bare_form_id_t.h"
+#include "./form_stubs/pieces/source_record.h"
 #include "./form_types.h"
 #include "./use_info/entry.h"
 #include "./use_info/entry_flag_underlying_type.h"
@@ -110,34 +111,28 @@ namespace dovah {
                //
                is_hardcoded = 0x02,
                //
-               // (has_multiple_source_files)
-               // Indicates that the (file)/(files) union is (files).
+               // `has_multiple_source_files`
+               // Indicates that the `file`/`files` union is `files`.
                //
-               has_multiple_source_files = 0x04,
+               has_multiple_source_records = 0x04,
             };
          };
-         using flags_t      = std::underlying_type_t<flag::type>;
+         using flags_t = std::underlying_type_t<flag::type>;
 
          using owner_file_t = tes_file_reading::file_loader;
          
-         struct file_data {
-            owner_file_t* pointer = nullptr;
-            uint32_t      offset  = 0;
-            uint32_t      flags   = 0; // record flags
-            
-            constexpr operator bool() const noexcept { return this->pointer != nullptr; }
-         };
-         struct file_data_list {
-            file_data* entries = nullptr;
-            int16_t    count   = 0; // values below 0 are illegal
+         using  source_record = form_stub_pieces::source_record;
+         struct source_record_list {
+            source_record* entries = nullptr;
+            int16_t        count   = 0; // values below 0 are illegal
          };
 
          using custom_parse_functor_type = std::function<void(form_stub&, tes_file_reading::record&, load_order_interfaces::form_load&)>;
          
       protected:
          union { // a stub must ALWAYS have at least one source file, unless it's literally in the middle of being loaded from that source file.
-            file_data      file;
-            file_data_list files;
+            source_record      _source_record;
+            source_record_list _source_records;
          };
          std::atomic<uint32_t> refcount = 0;
          
@@ -151,14 +146,12 @@ namespace dovah {
 
          void _unload_form();
          
-         void _add_file(owner_file_t&, uint32_t offset, uint32_t record_flags = 0);
-         void _set_source_file_offset(owner_file_t&, uint32_t offset);
-         void _modify_source_file_record_flags(owner_file_t&, uint32_t mask, bool clear_or_set);
-         void _get_source_file_list(file_data*& out_arr, uint16_t& out_count) const noexcept;
-         void _adopt_source_file_list(const form_stub* other); // prepends
-         void _set_source_file_list(const std::vector<file_data>&);
+         void _add_source_record(owner_file_t&, uint32_t offset, uint32_t record_flags = 0);
+         void _get_source_record_list(source_record*& out_arr, uint16_t& out_count) const noexcept;
+         void _set_source_record_list(const std::vector<source_record>&);
+         void _replace_active_file_source_records(const source_record&); // used during save
          
-         constexpr file_data* _get_source_file_info(int16_t file_index = -1) noexcept;
+         constexpr source_record* _get_source_record_info(int16_t file_index = -1) noexcept;
          
       public:
          #pragma region Passkeyed methods
@@ -208,16 +201,13 @@ namespace dovah {
          //
          void do_custom_parse(tes_file_reading::basic_reader* reader, custom_parse_functor_type loader) noexcept;
          
-         #pragma region Source file member functions
-         constexpr const file_data* get_source_file_info(int16_t file_index = -1) const noexcept;
-         constexpr bool file_list_includes(const owner_file_t*) const noexcept;
-         constexpr bool has_source_files() const noexcept;
-         constexpr bool has_multiple_source_files() const noexcept;
-         constexpr int16_t source_file_count() const noexcept;
-         constexpr int16_t index_of_file(const owner_file_t*) const noexcept;
-         constexpr owner_file_t* get_file_at_index(int16_t) const noexcept;
-         //
-         constexpr uint32_t get_file_offset(int16_t file_index = -1) const noexcept;
+         #pragma region Source records
+            constexpr const source_record* get_source_record_info(int16_t file_index = -1) const noexcept;
+            constexpr bool source_files_include(const owner_file_t*) const noexcept;
+            constexpr bool has_any_source_records() const noexcept;
+            constexpr bool has_multiple_source_records() const noexcept;
+            constexpr int16_t source_record_count() const noexcept;
+            constexpr owner_file_t* get_nth_source_record_file(int16_t) const noexcept;
          #pragma endregion
          
          bool can_unload_form() const noexcept;
@@ -237,7 +227,6 @@ namespace dovah {
          constexpr uint32_t get_record_flags() const noexcept;
          constexpr bool test_record_flags(uint32_t mask) const noexcept;
          constexpr bool test_record_flags_for_file(uint32_t mask, int16_t file_index) const noexcept;
-         constexpr bool test_record_flags_for_file(uint32_t mask, owner_file_t&) const noexcept;
          void edit_record_flags(uint32_t mask, bool clear_or_set) noexcept; // also sets the form as edited
 
          #pragma region Addenda helper functions

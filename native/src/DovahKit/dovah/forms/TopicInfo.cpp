@@ -98,15 +98,15 @@ namespace dovah::loaded_forms {
       // that data.
       //
       bool partial = (record.flags() & tes_file_record_header::flag::partial); // intfc.is_partial_record is only true for normal uses i.e. parent forms
-      if (!intfc.is_winning_record && !partial)
+      if (!intfc.is_winning_record)
          return;
       if (auto* file = intfc.current_file) {
-         auto size = stub.source_file_count();
-         auto here = stub.index_of_file(file);
+         auto size = stub.source_record_count();
+         auto here = intfc.source_record_index;
          assert(here >= 0);
          int16_t i = size - 2;
          for (int16_t i = size - 2; i > here; --i) {
-            auto* info = stub.get_source_file_info(i);
+            auto* info = stub.get_source_record_info(i);
             if (!(info->flags & tes_file_record_header::flag::partial))
                return;
          }

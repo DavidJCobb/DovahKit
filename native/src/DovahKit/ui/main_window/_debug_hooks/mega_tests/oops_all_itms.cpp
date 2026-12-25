@@ -78,13 +78,13 @@ namespace DovahKitDebug::features::mega_tests {
          }
 
          // Check for overrides
-         auto sfc = form->source_file_count();
+         auto sfc = form->source_record_count();
          if (sfc > 1) {
             for (size_t i = 1; i < sfc; ++i) {
-               auto* info = form->get_source_file_info(i);
+               auto* info = form->get_source_record_info(i);
                if (!info)
                   break;
-               auto* file = info->pointer;
+               auto* file = info->source_file;
                if (file == desired_file) { // overridden by target file
                   form->set_edited(true);
                   ++count;

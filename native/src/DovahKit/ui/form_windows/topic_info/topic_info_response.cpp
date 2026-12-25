@@ -107,9 +107,9 @@ void FormSubdialogTopicInfoResponse::importFrom(const loaded_form_type& src_form
 
       std::string source_filename;
       {
-         auto* file = src_form.stub.get_source_file_info(0);
-         if (file && file->pointer) {
-            source_filename = file->pointer->get_filename();
+         auto* record = src_form.stub.get_source_record_info(0);
+         if (record && record->source_file) {
+            source_filename = record->source_file->get_filename();
          }
       }
       this->_models.voices->setVoiceFileLocationInfo({

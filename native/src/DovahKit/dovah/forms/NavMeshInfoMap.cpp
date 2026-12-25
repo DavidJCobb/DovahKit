@@ -16,8 +16,8 @@ namespace {
 #include "../form_stubs/helpers/is_worldspace_persistent_cell.h"
 namespace {
    static bool _is_defined_and_overridden_in_different_masters(dovah::form_stub& stub) {
-      auto* defined_in    = stub.get_file_at_index(0);
-      auto* overridden_in = stub.get_file_at_index(-1);
+      auto* defined_in    = stub.get_nth_source_record_file(0);
+      auto* overridden_in = stub.get_nth_source_record_file(-1);
       if (defined_in == overridden_in)
          return false;
       assert(defined_in    != nullptr);

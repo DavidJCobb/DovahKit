@@ -497,7 +497,7 @@ namespace dovah::loaded_forms {
       DATA.close();
       {
          auto& bounds = this->bounds;
-         if (this->stub.has_multiple_source_files() || this->bounds.valid()) {
+         if (this->stub.has_multiple_source_records() || this->bounds.valid()) {
             auto& NAM0 = record.open_next_subrecord('NAM0');
             NAM0.write(this->bounds.min.x);
             NAM0.write(this->bounds.min.y);

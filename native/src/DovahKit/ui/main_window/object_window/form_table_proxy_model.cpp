@@ -77,9 +77,7 @@ namespace ui::object_window {
          case any_files:
             break;
          case active_file_definitions:
-            if (stub->source_file_count() > 1) // exists in multiple files = not defined in active file
-               return false;
-            if (stub->get_file_at_index(0) != stub->get_owning_load_order().get_active_file())
+            if (stub->get_nth_source_record_file(0) != stub->get_owning_load_order().get_active_file())
                return false;
             break;
          case active_file_records:
@@ -92,8 +90,8 @@ namespace ui::object_window {
                // stub is defined or edited in the active file, the active file must be either 
                // its first source file (if defined there) or its last (if overridden there).
                //
-               auto* original_file = stub->get_file_at_index(0);
-               auto* winning_file  = stub->get_file_at_index(-1);
+               auto* original_file = stub->get_nth_source_record_file(0);
+               auto* winning_file  = stub->get_nth_source_record_file(-1);
                if (original_file != active_file && winning_file != active_file)
                   return false;
             }

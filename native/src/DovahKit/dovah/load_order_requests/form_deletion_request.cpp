@@ -75,7 +75,7 @@ namespace dovah {
       if (stub.is_none_stub()) // none-stubs represent dangling uses and so should never be flagged as deleted; they should be either wholly deleted or left alone
          return false;
       if (!this->active_file_prefix.contains_form_id(stub.formID)) {
-         if (stub.get_file_at_index(0) == this->owner.active_file)
+         if (stub.get_nth_source_record_file(0) == this->owner.active_file)
             //
             // A form can be defined in the active file yet stored outside of the active 
             // file's ID range if it's an injected record.

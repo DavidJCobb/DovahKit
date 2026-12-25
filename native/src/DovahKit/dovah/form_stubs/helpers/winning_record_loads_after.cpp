@@ -9,18 +9,18 @@ namespace dovah::form_stub_helpers {
       if (&lo != &b.get_owning_load_order())
          return false; // not comparable
 
-      auto* a_info = a.get_source_file_info(-1);
-      auto* b_info = b.get_source_file_info(-1);
+      auto* a_info = a.get_source_record_info(-1);
+      auto* b_info = b.get_source_record_info(-1);
       assert(!!a_info);
       assert(!!b_info);
-      assert(!!a_info->pointer);
-      assert(!!b_info->pointer);
-      if (a_info->pointer == b_info->pointer) {
+      assert(!!a_info->source_file);
+      assert(!!b_info->source_file);
+      if (a_info->source_file == b_info->source_file) {
          //
          // Same file.
          //
-         return a_info->offset < b_info->offset;
+         return a_info->file_offset < b_info->file_offset;
       }
-      return lo.index_of_file(*a_info->pointer) < lo.index_of_file(*b_info->pointer);
+      return lo.index_of_file(*a_info->source_file) < lo.index_of_file(*b_info->source_file);
    }
 }

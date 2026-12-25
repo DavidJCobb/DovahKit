@@ -295,7 +295,7 @@ namespace dovah::tes_file_writing {
          record.header.flags &= ~tes_file_record_header::flag::partial; // if the stub was previously a partial record in the active file but is now edited, clear the "partial" flag
       } else {
          if constexpr (enable_partial_flagged_containers) {
-            if (!stub->file_list_includes(&this->source))
+            if (!stub->source_files_include(&this->source))
                record.header.flags |= tes_file_record_header::flag::partial; // if the stub is not in the active file, thne we must be saving it because one of its new child forms is, so set the "partial" flag
          }
       }

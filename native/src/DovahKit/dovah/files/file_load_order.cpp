@@ -175,7 +175,7 @@ namespace dovah {
       auto& type = this->forms_by_type[stub->form_type];
       std::lock_guard<std::mutex> guard_for_all_forms(this->forms_lock);
       //
-      stub->_add_file(*this->hardcoded_forms_file, 0, record_flags);
+      stub->_add_source_record(*this->hardcoded_forms_file, 0, record_flags);
       stub->flags |= form_stub::flag::is_hardcoded;
       //
       bare_form_id_t formID = stub->formID;
@@ -199,7 +199,7 @@ namespace dovah {
                   used_stub = new form_stub;
                   used_stub->formID    = used_id;
                   used_stub->form_type = form_type::none;
-                  used_stub->_add_file(*this->none_stubs_file, 0);
+                  used_stub->_add_source_record(*this->none_stubs_file, 0);
                   //
                   this->forms_by_type[form_type::none][used_id] = used_stub;
                   this->forms[used_id] = used_stub;
@@ -596,7 +596,7 @@ namespace dovah {
                break;
          }
 
-         const auto* source_file = stub->get_file_at_index(-1);
+         const auto* source_file = stub->get_nth_source_record_file(-1);
 
          auto error = std::make_unique<error_type>(problem);
          if (source_file) {
@@ -617,16 +617,16 @@ namespace dovah {
 
       const bool is_singleton_form = (form_type_info::lookup(stub->form_type).flags & form_type_info::flag::is_singleton);
       uint32_t singleton_prior_form_id = 0;
-      std::optional<std::vector<form_stub::file_data>> singleton_prior_files; // std::optional, just to avoid std::vector's initial heap allocation when we don't use the vector
+      std::optional<std::vector<form_stub::source_record>> singleton_prior_files; // std::optional, just to avoid std::vector's initial heap allocation when we don't use the vector
       if (is_singleton_form) {
          auto* prior_canonical = this->get_canonical_instance_of_singleton_form(stub->form_type);
          if (prior_canonical) {
             singleton_prior_form_id = prior_canonical->formID;
             auto&    list  = singleton_prior_files.emplace();
-            uint16_t count = prior_canonical->source_file_count();
+            uint16_t count = prior_canonical->source_record_count();
             for (uint16_t i = 0; i < count; ++i) {
-               auto* data = prior_canonical->get_source_file_info(i);
-               if (!data || !data->pointer)
+               auto* data = prior_canonical->get_source_record_info(i);
+               if (!data || !data->source_file)
                   continue;
                list.push_back(*data);
             }
@@ -664,8 +664,8 @@ namespace dovah {
             //
             bool is_armo_arma = (type_a == form_type::armor || type_b == form_type::armor) && (type_a == form_type::armor_addon || type_b == form_type::armor_addon);
             //
-            auto* file_a = existing_form->get_file_at_index(0);
-            auto* file_b = stub->get_file_at_index(-1);
+            auto* file_a = existing_form->get_nth_source_record_file(0);
+            auto* file_b = stub->get_nth_source_record_file(-1);
 
             if (is_armo_arma) {
                notices::file_load_warnings::form_override_has_armo_arma_mismatch notice(*existing_form);
@@ -715,7 +715,7 @@ namespace dovah {
             auto* old_parent = existing_form->get_parent_form();
             if (old_parent && old_parent != new_parent) {
                if (auto* addenda = old_parent->addenda) {
-                  bool is_active_file = stub->get_file_at_index(-1) == this->active_file;
+                  bool is_active_file = stub->get_nth_source_record_file(-1) == this->active_file;
                   addenda->ordered_children._remove_child_on_load({}, is_active_file, *existing_form);
                }
                //
@@ -727,18 +727,18 @@ namespace dovah {
                   //
                   notices::file_load_warnings::partial_info_override_has_different_parent notice;
                   {
-                     assert(!stub->has_multiple_source_files()); // the input stub should've been read by ONE file
-                     notice.source_file = stub->file.pointer->get_filename();
+                     assert(!stub->has_multiple_source_records()); // the input stub should've been read by ONE file
+                     notice.source_file = stub->_source_record.source_file->get_filename();
                   }
-                  if (auto* file = stub->get_file_at_index(-1)) {
+                  if (auto* file = stub->get_nth_source_record_file(-1)) {
                      notice.source_file = file->get_filename();
                   }
                   notice.record.local_id  = stub->formID;
                   notice.record.global_id = formID;
                   notice.parent_of_overridden = old_parent;
                   notice.parent_of_overriding = new_parent;
-                  if (auto* data = existing_form->get_source_file_info(0)) {
-                     if (auto* pointer = data->pointer) {
+                  if (auto* data = existing_form->get_source_record_info(0)) {
+                     if (auto* pointer = data->source_file) {
                         notice.source_file_for_overridden = pointer->get_filename();
                      }
                   }
@@ -756,8 +756,8 @@ namespace dovah {
                }
             }
             if (!existing_form->get_parent_form()) {
-               auto* file_a = existing_form->get_file_at_index(0);
-               auto* file_b = stub->get_file_at_index(-1);
+               auto* file_a = existing_form->get_nth_source_record_file(0);
+               auto* file_b = stub->get_nth_source_record_file(-1);
                if (file_a && file_a->is_light()) {
                   notices::file_load_warnings::esl_defined_interior_cell_is_overridden notice(*existing_form);
                   if (file_b)
@@ -772,8 +772,8 @@ namespace dovah {
                }
             }
          }
-         assert(!stub->has_multiple_source_files()); // the input stub should've been read by ONE file
-         existing_form->_add_file(*stub->file.pointer, stub->file.offset, stub->file.flags);
+         assert(!stub->has_multiple_source_records()); // the input stub should've been read by ONE file
+         existing_form->_add_source_record(*stub->_source_record.source_file, stub->_source_record.file_offset, stub->_source_record.flags);
          existing_form->_set_parent_form_one_way({}, new_parent);
          delete stub;
          stub = existing_form;
@@ -784,17 +784,17 @@ namespace dovah {
          if (stub->form_type == form_type::actor_value_info) {
             auto notice = notices::file_load_warnings::the_game_doesnt_load_new_actor_value_infos(*stub);
             notice.subject_form_id = formID;
-            if (auto* file = stub->get_file_at_index(-1)) {
+            if (auto* file = stub->get_nth_source_record_file(-1)) {
                notice.source_file = file->get_filename();
             }
             this->_log_warning(notice);
          }
-         if (stub->source_file_count() == 1) {
+         if (stub->source_record_count() == 1) {
             if (stub->test_record_flags(tes_file_record_header::flag::partial)) {
                bool injected = stub->is_injected();
 
                notices::file_load_warnings::form_initial_record_is_partial notice;
-               if (auto* file = stub->get_file_at_index(-1)) {
+               if (auto* file = stub->get_nth_source_record_file(-1)) {
                   notice.source_file = file->get_filename();
                }
                notice.record_is_injected = injected;
@@ -818,10 +818,10 @@ namespace dovah {
                //
                // Strip the flag for a non-injected non-override, as the game would.
                //
-               stub->file.flags &= ~tes_file_record_header::flag::partial;
+               stub->_source_record.flags &= ~tes_file_record_header::flag::partial;
             }
             if (stub->form_type == form_type::cell && !stub->get_parent_form()) {
-               if (auto* file = stub->get_file_at_index(-1); file && file->is_light()) {
+               if (auto* file = stub->get_nth_source_record_file(-1); file && file->is_light()) {
                   notices::file_load_warnings::esl_defined_an_interior_cell notice;
                   notice.source_file = file->get_filename();
                   notice.form_ids    = {
@@ -850,7 +850,7 @@ namespace dovah {
       // 
       if (formID == 0) {
          notices::file_load_warnings::form_has_form_id_zero notice(*stub);
-         if (auto* file = stub->get_file_at_index(-1)) {
+         if (auto* file = stub->get_nth_source_record_file(-1)) {
             notice.source_file = file->get_filename();
          }
          this->_log_warning(notice);
@@ -881,7 +881,7 @@ namespace dovah {
       // Place the stub inside of the active file form maps, if appropriate.
       //
       if (this->active_file) {
-         if (stub->file_list_includes(this->active_file)) {
+         if (stub->source_files_include(this->active_file)) {
             if (formID != 0) {
                this->active_file_forms[formID] = stub;
                this->active_file_forms_by_type[stub->form_type][formID] = stub;
@@ -914,15 +914,15 @@ namespace dovah {
          // ahead and totally clobber this stub's file list with an updated one.
          //
          auto& source_files = *singleton_prior_files;
-         if (auto* this_file = stub->get_source_file_info(-1)) {
+         if (auto* this_file = stub->get_source_record_info(-1)) {
             //
             // Check if this singleton is redundantly defined multiple times within this file; if so, 
             // warn.
             //
             for (auto& entry : source_files) {
-               if (entry.pointer == this_file->pointer) {
+               if (entry.source_file == this_file->source_file) {
                   notices::file_load_warnings::singleton_form_is_redundantly_defined notice;
-                  notice.source_file      = this_file->pointer->get_filename();
+                  notice.source_file      = this_file->source_file->get_filename();
                   notice.previous_form_id = singleton_prior_form_id;
                   notice.record = {
                      .local_id  = stub->formID,
@@ -938,7 +938,7 @@ namespace dovah {
             //
             source_files.push_back(*this_file);
          }
-         stub->_set_source_file_list(source_files);
+         stub->_set_source_record_list(source_files);
       }
       //
       return form_id_status::valid;
@@ -981,11 +981,11 @@ namespace dovah {
          form_stub*& prior = this->forms[formID];
          if (prior) {
             if (prior->form_type == form_type::setting) {
-               prior->_add_file(*const_cast<loaded_file*>(file), 0);
+               prior->_add_source_record(*const_cast<loaded_file*>(file), 0);
             } else {
                auto notice = notices::file_load_warnings::game_setting_overrides_a_real_form(working.name, *prior);
                notice.source_file = file->get_filename();
-               if (auto* prior_file = prior->get_file_at_index(0)) {
+               if (auto* prior_file = prior->get_nth_source_record_file(0)) {
                   notice.overridden_file = prior_file->get_filename();
                }
                this->_log_warning(notice);
@@ -999,7 +999,7 @@ namespace dovah {
             // we multi-thread form loading, I extremely don't want to try and account for that sort of edge case.
             //
             prior = new form_stub;
-            prior->_add_file(*const_cast<loaded_file*>(file), 0);
+            prior->_add_source_record(*const_cast<loaded_file*>(file), 0);
             prior->formID   = formID;
             prior->form_type = form_type::setting;
          }
@@ -1646,8 +1646,8 @@ namespace dovah {
       auto _check_stub = [&best_match](form_stub* stub) {
          if (!stub)
             return;
-         const auto count  = stub->source_file_count();
-         const auto offset = stub->get_source_file_info(-1)->offset;
+         const auto count  = stub->source_record_count();
+         const auto offset = stub->get_source_record_info(-1)->file_offset;
          if (best_match.exists) {
             if (count < best_match.file_count)
                return;
@@ -1864,7 +1864,7 @@ namespace dovah {
          auto  id   = pair.first;
          auto* stub = pair.second;
          assert(!!stub);
-         if (stub->get_file_at_index(0) == this->active_file)
+         if (stub->get_nth_source_record_file(0) == this->active_file)
             continue;
          if (functor(stub))
             return true;
@@ -1873,7 +1873,7 @@ namespace dovah {
          assert(!!stub);
          if (stub->form_type != form_type)
             continue;
-         if (stub->get_file_at_index(0) == this->active_file)
+         if (stub->get_nth_source_record_file(0) == this->active_file)
             continue;
          if (functor(stub))
             return true;
@@ -1932,7 +1932,7 @@ namespace dovah {
          for (auto it = list.begin(); it != list.end(); ++it) {
             auto* stub = it->second;
             assert(!!stub);
-            if (stub->is_edited() || stub->file_list_includes(this->active_file))
+            if (stub->is_edited() || stub->source_files_include(this->active_file))
                if (functor(stub))
                   return true;
          }
@@ -1940,7 +1940,7 @@ namespace dovah {
             assert(!!stub);
             if (stub->form_type != form_type)
                continue;
-            if (stub->is_edited() || stub->file_list_includes(this->active_file))
+            if (stub->is_edited() || stub->source_files_include(this->active_file))
                if (functor(stub))
                   return true;
          }
@@ -1956,12 +1956,13 @@ namespace dovah {
       return this->active_file != nullptr;
    }
    bool file_load_order::is_defined_in_active_file(const form_stub& stub) const noexcept {
-      if (stub.source_file_count() > 1)
-         return false; // the form is an override or is overridden
-      return stub.file_list_includes(this->active_file);
+      auto* info = stub.get_source_record_info(0);
+      if (!info)
+         return false;
+      return info->source_file == this->active_file;
    }
    bool file_load_order::is_defined_or_overridden_in_active_file(const form_stub& stub) const noexcept {
-      return stub.file_list_includes(this->active_file);
+      return stub.source_files_include(this->active_file);
    }
 
    bool file_load_order::for_each_active_file_game_setting(std::function<bool(const loaded_game_setting&)> functor) {
@@ -2158,7 +2159,7 @@ namespace dovah {
          assert(loaded != nullptr && "Previous checks already established that we can construct this form type. Why did we receive nullptr when trying?");
       }
       stub->form     = loaded;
-      stub->_add_file(*this->active_file, 0);
+      stub->_add_source_record(*this->active_file, 0);
       stub->formID   = formID;
       stub->editorID = request.editorID;
       stub->set_edited(true);
@@ -2679,7 +2680,7 @@ namespace dovah {
       return form_id_status::valid;
    }
    file_load_order::form_id_status file_load_order::local_formID_to_global_formID(form_stub* stub, uint32_t& out) const {
-      auto* file = stub->get_file_at_index(-1);
+      auto* file = stub->get_nth_source_record_file(-1);
       assert(file != nullptr);
       out = stub->formID;
       return local_formID_to_global_formID(file, out);

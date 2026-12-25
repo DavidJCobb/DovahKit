@@ -40,16 +40,16 @@ namespace dovah::utils {
          // loaded, not in TESForm::InitItemImpl. Losing records, and the order in 
          // which they appear, will influence the results.
          //
-         size_t file_count = cell->source_file_count();
+         size_t file_count = cell->source_record_count();
          for (size_t i = 0; i < file_count; ++i) {
-            const auto* file_info = cell->get_source_file_info(i);
+            const auto* file_info = cell->get_source_record_info(i);
 
-            auto file_index = lo.index_of_file(*file_info->pointer);
+            auto file_index = lo.index_of_file(*file_info->source_file);
             if (earliest.position.source_file) {
                if (file_index > earliest.file_index)
                   continue;
-               if (file_info->pointer == earliest.position.source_file) {
-                  if (file_info->offset > earliest.position.offsets.of_record)
+               if (file_info->source_file == earliest.position.source_file) {
+                  if (file_info->file_offset > earliest.position.offsets.of_record)
                      continue;
                }
             }

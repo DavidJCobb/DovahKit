@@ -299,9 +299,11 @@ namespace dovah::load_order_processes {
    void file_save::_post_save_form_stub_file_info_update(writer_type& writer) {
       auto& active_file = *active_load_order.active_file;
       for (auto& [stub, info] : writer.fixup_data.form_stubs) {
-         stub->_set_source_file_offset(active_file, info.offset);
-         stub->_modify_source_file_record_flags(active_file, 0xFFFFFFFF,        false); // clear...
-         stub->_modify_source_file_record_flags(active_file, info.record_flags, true);  // ...so we can replace
+         stub->_replace_active_file_source_records({
+            .source_file = &active_file,
+            .file_offset = info.offset,
+            .flags       = info.record_flags,
+         });
          if (!stub->is_edited()) {
             //
             // If the form stub was written to the file despite not having been flagged as edited, 
@@ -333,7 +335,7 @@ namespace dovah::load_order_processes {
             // redundant instances of a singleton form, and subsequently only saving one instance with merged 
             // data). If a stub isn't stripped, then remove its "edited" flag (that won't have been done above).
             //
-            if (!stub->file_list_includes(active_load_order.active_file)) {
+            if (!stub->source_files_include(active_load_order.active_file)) {
                stub->set_edited(false);
                continue;
             }
