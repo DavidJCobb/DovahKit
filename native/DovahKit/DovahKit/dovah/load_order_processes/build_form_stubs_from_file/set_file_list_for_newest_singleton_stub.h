@@ -30,12 +30,12 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
       auto* prior = fsc.get_canonical_instance_of_singleton_form(newest_stub.form_type);
       if (!prior || prior == &newest_stub)
          return;
-      std::vector<form_stub::file_data> stub_files;
+      std::vector<form_stub::source_record> stub_files;
       if (prior) {
-         uint16_t count = prior->source_file_count();
+         uint16_t count = prior->source_record_count();
          for (uint16_t i = 0; i < count; ++i) {
-            auto* data = prior->get_source_file_info(i);
-            if (!data || !data->pointer)
+            auto* data = prior->get_source_record_info(i);
+            if (!data || !data->source_file)
                continue;
             stub_files.push_back(*data);
          }
@@ -44,7 +44,7 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
          // current file.
          //
          if (callbacks.on_warning) {
-            auto* pf = prior->get_file_at_index(-1);
+            auto* pf = prior->get_nth_source_record_file(-1);
             if (pf && pf == &source_file) {
                (callbacks.on_warning)(
                   notices::file_parse_warnings::singleton_form_is_redundantly_defined(
@@ -60,10 +60,10 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
       //
       // And of course, the new stub already knows its file information, so let's grab that, too.
       //
-      uint16_t count = newest_stub.source_file_count();
+      uint16_t count = newest_stub.source_record_count();
       for (uint16_t i = 0; i < count; ++i) {
-         auto* data = newest_stub.get_source_file_info(i);
-         if (!data || !data->pointer)
+         auto* data = newest_stub.get_source_record_info(i);
+         if (!data || !data->source_file)
             continue;
          stub_files.push_back(*data);
       }

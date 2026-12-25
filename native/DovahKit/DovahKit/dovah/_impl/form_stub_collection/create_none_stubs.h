@@ -24,7 +24,7 @@ namespace dovah::impl::_form_stub_collection {
                used_stub = new form_stub;
                used_stub->form_id   = used_id;
                used_stub->form_type = form_type::none;
-               used_stub->_add_source_file({}, none_stubs_file, 0, use.flags);
+               used_stub->_add_source_record({}, none_stubs_file, 0, use.flags);
                //
                assert(used_id != 0 && "How do we have a dangling use of an ID-zero form?!");
                self.forms_by_type[form_type::none][used_id] = used_stub;

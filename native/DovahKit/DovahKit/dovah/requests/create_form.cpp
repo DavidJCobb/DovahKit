@@ -165,7 +165,7 @@ namespace dovah::requests {
          assert(loaded != nullptr && "Previous checks already established that we can construct this form type. Why did we receive nullptr when trying?");
          stub->_on_newly_created_with_data({}, *loaded);
       }
-      stub->_add_source_file({}, *active_file, 0);
+      stub->_add_source_record({}, *active_file, 0);
       stub->form_id   = this->form_id;
       stub->editor_id = this->editor_id;
       stub->set_edited(true);

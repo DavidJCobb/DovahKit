@@ -20,8 +20,8 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
       if (type_a == type_b) {
          return;
       }
-      auto* overridden_file = overridden_stub.get_file_at_index(0);
-      auto* overriding_file = overriding_stub.get_file_at_index(-1);
+      auto* overridden_file = overridden_stub.get_nth_source_record_file(0);
+      auto* overriding_file = overriding_stub.get_nth_source_record_file(-1);
       //
       // We're loading an override, but its form type doesn't match that of the overridden form. 
       // This is a hard error in almost all cases, but there is one exception: Skyrim allows 

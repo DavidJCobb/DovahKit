@@ -100,8 +100,8 @@ namespace dovah {
       auto _check_stub = [&best_match](form_stub* stub) {
          if (!stub)
             return;
-         const auto count  = stub->source_file_count();
-         const auto offset = stub->get_source_file_info(-1)->record_offset;
+         const auto count  = stub->source_record_count();
+         const auto offset = stub->get_source_record_info(-1)->record_offset;
          if (best_match.exists) {
             if (count < best_match.file_count)
                return;
@@ -279,7 +279,7 @@ namespace dovah {
       stub->editor_id = editor_id;
       stub->form_id   = form_id;
       stub->form_type = form_type::setting;
-      stub->_add_source_file({}, *active_file, 0);
+      stub->_add_source_record({}, *active_file, 0);
       stub->set_edited(true);
 
       auto guard = std::lock_guard(this->forms_lock);

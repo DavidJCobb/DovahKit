@@ -28,9 +28,10 @@ namespace dovah::load_order_interfaces {
          //
          const tes::file* current_file = nullptr;
          //
-         bool     is_winning_record = false;
-         bool     is_partial_record = false; // you could also check the record flags, but there are certain cases where the flag should be ignored, and this bool better reflects those
-         uint32_t last_record_flags = 0;
+         bool     is_winning_record   = false;
+         bool     is_partial_record   = false; // you could also check the record flags, but there are certain cases where the flag should be ignored, and this bool better reflects those
+         uint16_t source_record_index = 0;
+         uint32_t last_record_flags   = 0;
 
       protected:
          // Is this load occurring during the cleanup phase of a file-save operation? If 

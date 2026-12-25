@@ -7,6 +7,6 @@ namespace dovah::utils::form_stubs {
       auto* active_file = stub.get_load_order().get_active_file();
       if (!active_file)
          return false;
-      return stub.file_list_includes(*active_file);
+      return stub.source_files_include(*active_file);
    }
 }

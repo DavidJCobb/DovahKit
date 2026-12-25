@@ -18,7 +18,7 @@ namespace dovah::impl::_form_stub_collection {
          auto* stub = new form_stub;
          stub->form_id = id;
          stub->flags.set_each_of<form_stub::flag::is_hardcoded>();
-         stub->_add_source_file({}, hardcoded_forms_file, 0, record_flags);
+         stub->_add_source_record({}, hardcoded_forms_file, 0, record_flags);
          return *stub;
       };
 

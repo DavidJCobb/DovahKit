@@ -26,88 +26,67 @@ namespace dovah {
 
    #pragma region Record flag functions
       constexpr uint32_t form_stub::get_record_flags() const noexcept {
-         auto* info = this->get_source_file_info();
+         auto* info = this->get_source_record_info();
          if (!info)
             return 0;
          return info->record_flags;
       }
       constexpr bool form_stub::test_record_flags(uint32_t mask) const noexcept {
-         return this->test_record_flags_for_file(mask, -1);
-      }
-      constexpr bool form_stub::test_record_flags_for_file(uint32_t mask, int16_t file_index) const noexcept {
-         auto* info = this->get_source_file_info(file_index);
+         auto* info = this->get_source_record_info(-1);
          if (!info)
             return false;
          return (info->record_flags & mask) == mask;
       }
-      constexpr bool form_stub::test_record_flags_for_file(uint32_t mask, const tes::file& f) const noexcept {
-         const auto i = this->index_of_file(f);
-         if (i < 0)
-            return false;
-         return this->test_record_flags_for_file(mask, i);
-      }
    #pragma endregion
-   #pragma region Source file member functions
-      constexpr bool form_stub::file_list_includes(const tes::file& f) const noexcept {
-         if (!this->has_multiple_source_files())
-            return this->file.pointer == &f;
-         auto size = this->files.count;
-         for (uint16_t i = 0; i < size; ++i)
-            if (this->files.entries[i].pointer == &f)
-               return true;
-         return false;
-      }
-      constexpr tes::file* form_stub::get_file_at_index(int16_t i) const noexcept {
-         auto* data = this->get_source_file_info(i);
+   #pragma region Source record member functions
+      constexpr tes::file* form_stub::get_nth_source_record_file(int16_t i) const noexcept {
+         auto* data = this->get_source_record_info(i);
          if (data)
-            return data->pointer;
+            return data->source_file;
          return nullptr;
       }
       constexpr uint32_t form_stub::get_record_offset(int16_t file_index) const noexcept {
-         auto* data = this->get_source_file_info(file_index);
+         auto* data = this->get_source_record_info(file_index);
          if (data)
             return data->record_offset;
          return 0;
       }
-      constexpr const form_stub::file_data* form_stub::get_source_file_info(int16_t i) const noexcept {
-         if (!this->has_multiple_source_files()) {
+      constexpr const form_stub::source_record* form_stub::get_source_record_info(int16_t i) const noexcept {
+         if (!this->has_multiple_source_records()) {
             if (i != 0 && i != -1)
                return nullptr;
-            return const_cast<file_data*>(&this->file);
+            return const_cast<source_record*>(&this->_source_record);
          }
          if (i < 0)
-            i += this->files.count;
-         if (i >= this->files.count)
+            i += this->_source_records.count;
+         if (i >= this->_source_records.count)
             return nullptr;
-         return &this->files.entries[i];
+         return &this->_source_records.entries[i];
       }
-      constexpr bool form_stub::has_source_files() const noexcept {
-         if (!this->has_multiple_source_files())
-            return this->file;
-         return this->files.entries != nullptr;
+      constexpr bool form_stub::has_any_source_records() const noexcept {
+         if (!this->has_multiple_source_records())
+            return this->_source_record;
+         return this->_source_records.entries != nullptr;
       }
-      constexpr bool form_stub::has_multiple_source_files() const noexcept {
-         return this->flags.has_all_of<flag::has_multiple_source_files>();
+      constexpr bool form_stub::has_multiple_source_records() const noexcept {
+         return this->flags.has_all_of<flag::has_multiple_source_records>();
       }
-      constexpr int16_t form_stub::index_of_file(const tes::file& f) const noexcept {
-         if (!this->has_multiple_source_files()) {
-            if (this->file.pointer == &f)
-               return 0;
-            return -1;
-         }
-         auto size = this->files.count;
+      constexpr bool form_stub::source_files_include(const tes::file& f) const noexcept {
+         if (!this->has_multiple_source_records())
+            return this->_source_record.source_file == &f;
+         auto size = this->_source_records.count;
          for (uint16_t i = 0; i < size; ++i)
-            if (this->files.entries[i].pointer == &f)
-               return i;
-         return -1;
+            if (this->_source_records.entries[i].source_file == &f)
+               return true;
+         return false;
       }
-      constexpr int16_t form_stub::source_file_count() const noexcept {
-         if (!this->has_multiple_source_files()) {
-            if (!this->file)
+      constexpr int16_t form_stub::source_record_count() const noexcept {
+         if (!this->has_multiple_source_records()) {
+            if (!this->_source_record)
                return 0;
             return 1;
          }
-         return this->files.count;
+         return this->_source_records.count;
       }
    #pragma endregion
 
@@ -125,26 +104,26 @@ namespace dovah {
 
       load_order_interfaces::form_load intfc{ *this };
 
-      if (!this->has_multiple_source_files()) {
+      if (!this->has_multiple_source_records()) {
          intfc.is_winning_record = true;
-         if (this->file.record_offset != 0) {
-            FileView view = _open_record(*this->file.pointer, this->file.record_offset);
+         if (this->_source_record.record_offset != 0) {
+            FileView view = _open_record(*this->_source_record.source_file, this->_source_record.record_offset);
             callable(view.subviews.record, intfc);
          }
          return;
       }
-      for (uint16_t i = 0; i < this->files.count; ++i) {
-         const auto& info = this->files.entries[i];
+      for (uint16_t i = 0; i < this->_source_records.count; ++i) {
+         const auto& info = this->_source_records.entries[i];
          if (info.record_offset == 0) // dummy file
             continue;
-         intfc.is_winning_record = i == this->files.count - 1;
+         intfc.is_winning_record = i == this->_source_records.count - 1;
          intfc.is_partial_record = info.record_flags & ((uint32_t)1 << (size_t)tes::record_flag::partial);
          if (i == 0) {
             intfc.is_partial_record = false;
          } else {
-            intfc.last_record_flags = this->files.entries[i - 1].record_flags;
+            intfc.last_record_flags = this->_source_records.entries[i - 1].record_flags;
          }
-         FileView file_view = _open_record(*info.pointer, info.record_offset);
+         FileView file_view = _open_record(*info.source_file, info.record_offset);
          if constexpr (can_stop_early) {
             auto result = callable(file_view.subviews.record, intfc);
             if (result == lu::foreach_lambda_result::stop)

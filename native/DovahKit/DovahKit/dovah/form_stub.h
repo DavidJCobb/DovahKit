@@ -77,20 +77,20 @@ namespace dovah {
          enum class flag {
             is_edited,
             is_hardcoded,
-            has_multiple_source_files,
+            has_multiple_source_records,
          };
          using flags_type = lu::enum_flags<flag, 8>;
 
-         struct file_data {
-            tes::file* pointer       = nullptr;
+         struct source_record {
             uint32_t   record_offset = 0; // for a dummy file, this is always 0
             uint32_t   record_flags  = 0;
+            tes::file* source_file   = nullptr;
 
-            constexpr operator bool() const noexcept { return this->pointer != nullptr; }
+            constexpr operator bool() const noexcept { return this->source_file != nullptr; }
          };
-         struct file_data_list {
-            file_data* entries = nullptr;
-            uint16_t   count   = 0;
+         struct source_record_list {
+            source_record* entries = nullptr;
+            uint16_t       count   = 0;
          };
 
       public:
@@ -99,8 +99,8 @@ namespace dovah {
 
       protected:
          union {
-            file_data      file;
-            file_data_list files;
+            source_record      _source_record;
+            source_record_list _source_records;
          };
          base_managed_form_data*  loaded = nullptr;
       public:
@@ -139,18 +139,15 @@ namespace dovah {
             void edit_record_flags(uint32_t mask, bool clear_or_set) noexcept; // also sets the form as edited
             constexpr uint32_t get_record_flags() const noexcept;
             constexpr bool test_record_flags(uint32_t mask) const noexcept;
-            constexpr bool test_record_flags_for_file(uint32_t mask, int16_t file_index) const noexcept;
-            constexpr bool test_record_flags_for_file(uint32_t mask, const tes::file&) const noexcept;
          #pragma endregion
-         #pragma region Source file member functions
-            constexpr bool file_list_includes(const tes::file&) const noexcept;
-            constexpr tes::file* get_file_at_index(int16_t) const noexcept;
+         #pragma region Source record member functions
+            constexpr tes::file* get_nth_source_record_file(int16_t) const noexcept;
             constexpr uint32_t get_record_offset(int16_t file_index = -1) const noexcept;
-            constexpr const file_data* get_source_file_info(int16_t file_index = -1) const noexcept;
-            constexpr bool has_source_files() const noexcept;
-            constexpr bool has_multiple_source_files() const noexcept;
-            constexpr int16_t index_of_file(const tes::file&) const noexcept;
-            constexpr int16_t source_file_count() const noexcept;
+            constexpr const source_record* get_source_record_info(int16_t file_index = -1) const noexcept;
+            constexpr bool has_any_source_records() const noexcept;
+            constexpr bool has_multiple_source_records() const noexcept;
+            constexpr bool source_files_include(const tes::file&) const noexcept;
+            constexpr int16_t source_record_count() const noexcept;
          #pragma endregion
             
          // Run a callable on all source records for this form stub. The caller must #include 
@@ -171,8 +168,8 @@ namespace dovah {
          tes::file_view _open_record(const tes::file&, uint32_t record_offset) const noexcept;
          void _unload_form();
 
-         #pragma region Source file member functions (internal)
-            void _add_source_file(tes::file&, uint32_t record_offset, uint32_t record_flags = 0);
+         #pragma region Source record member functions (internal)
+            void _add_source_record(tes::file&, uint32_t record_offset, uint32_t record_flags = 0);
          #pragma endregion
 
          #pragma region Use info (internal)
@@ -182,10 +179,10 @@ namespace dovah {
 
       public: // passkeyed
          #pragma region During initial load
-            void _add_source_file(_passkeys::add_form_stub_source_file, tes::file&, uint32_t record_offset, uint32_t record_flags = 0);
+            void _add_source_record(_passkeys::add_form_stub_source_file, tes::file&, uint32_t record_offset, uint32_t record_flags = 0);
             void _add_one_way_outbound_form_use(_passkeys::build_use_info_during_load, form_stub&, form_use_info::entry_flag_underlying_type flags = 0);
             void _amend_source_file_flag(_passkeys::add_form_stub_source_file, const tes::file&, tes::record_flag flag, bool clear_or_set);
-            void _replace_source_file_list(_passkeys::add_form_stub_source_file, std::vector<file_data>&&);
+            void _replace_source_file_list(_passkeys::add_form_stub_source_file, std::vector<source_record>&&);
             void _set_parent_form_one_way(_passkeys::build_use_info_during_load, form_stub* parent);
          #pragma endregion
 

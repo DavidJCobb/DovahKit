@@ -34,18 +34,18 @@ namespace dovah::load_order_processes::use_info_build {
             continue;
 
          const bool can_be_parent = fti.flags & form_type_info::flag::can_have_children;
-         const auto file_count    = stub->source_file_count();
+         const auto source_count  = stub->source_record_count();
 
          use_info_builder uib(*this, *stub);
-         for (uint16_t i = 0; i < file_count; ++i) {
-            const auto* source_info = stub->get_source_file_info(i);
+         for (uint16_t i = 0; i < source_count; ++i) {
+            const auto* source_info = stub->get_source_record_info(i);
             assert(!!source_info);
-            const auto* source_file = source_info->pointer;
+            const auto* source_file = source_info->source_file;
             assert(!!source_file);
             uib._source_file       = source_file;
             uib._is_active_file    = (source_file == active_file);
             uib._is_base_record    = (i == 0);
-            uib._is_final_file     = (i == file_count - 1);
+            uib._is_final_file     = (i == source_count - 1);
             uib._is_partial_record = false;
             if (i == 0) {
                if (source_file->app_flags().has_all_of<tes::file_app_specific_flag::is_hardcoded_dummy>()) {

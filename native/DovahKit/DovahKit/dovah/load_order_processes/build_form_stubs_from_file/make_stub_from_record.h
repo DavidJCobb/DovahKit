@@ -40,7 +40,7 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
       auto form_id = expected_form_id.value();
 
       auto* stub = new form_stub;
-      stub->_add_source_file({}, const_cast<tes::file&>(source_file), (uint32_t)record_offset, (uint32_t)header.flags);
+      stub->_add_source_record({}, const_cast<tes::file&>(source_file), (uint32_t)record_offset, (uint32_t)header.flags);
       stub->form_id   = form_id;
       stub->form_type = form_type_info::signature_to_form_type(header.signature);
       return stub;

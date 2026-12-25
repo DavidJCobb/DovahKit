@@ -595,7 +595,7 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
          form_stub*& stub = fsc.forms[form_id];
          if (stub) {
             if (stub->form_type == form_type::setting) {
-               stub->_add_source_file({}, const_cast<tes::file&>(source_file), (uint32_t)record_offset, (uint32_t)record_header.flags);
+               stub->_add_source_record({}, const_cast<tes::file&>(source_file), (uint32_t)record_offset, (uint32_t)record_header.flags);
             } else {
                //
                // Don't allow GMSTs to override form IDs of other types; discard the GMST.
@@ -613,7 +613,7 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
             }
          } else {
             stub = new form_stub;
-            stub->_add_source_file({}, const_cast<tes::file&>(source_file), (uint32_t)record_offset, (uint32_t)record_header.flags);
+            stub->_add_source_record({}, const_cast<tes::file&>(source_file), (uint32_t)record_offset, (uint32_t)record_header.flags);
             stub->form_id   = form_id;
             stub->form_type = form_type::setting;
             fsc.forms_by_type[form_type::setting][form_id] = stub;
@@ -762,7 +762,7 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
                );
             }
          }
-         if (stub->source_file_count() == 1) {
+         if (stub->source_record_count() == 1) {
             if (stub->test_record_flags((uint32_t)1 << (size_t)tes::record_flag::partial)) {
                bool injected = stub->is_injected();
                if (callbacks.on_warning) {
@@ -913,7 +913,7 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
             }
             if (callbacks.on_warning) {
                if (utils::form_stubs::is_interior_cell(overridden_stub)) {
-                  auto* overridden_file_ptr = overridden_stub.get_file_at_index(0);
+                  auto* overridden_file_ptr = overridden_stub.get_nth_source_record_file(0);
                   if (overridden_file_ptr && overriding_file.is_light()) {
                      (callbacks.on_warning)(
                         notices::file_parse_warnings::esl_defined_interior_cell_is_overridden(
@@ -926,8 +926,8 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
                }
             }
          }
-         assert(!overriding_stub.has_multiple_source_files()); // the input stub should've been read by ONE file
-         overridden_stub._add_source_file({}, const_cast<tes::file&>(overriding_file), (uint32_t)override_record_offset, overriding_stub.get_source_file_info(0)->record_flags);
+         assert(!overriding_stub.has_multiple_source_records()); // the input stub should've been read by ONE file
+         overridden_stub._add_source_record({}, const_cast<tes::file&>(overriding_file), (uint32_t)override_record_offset, overriding_stub.get_source_record_info(0)->record_flags);
          overridden_stub._set_parent_form_one_way({}, new_parent);
       }
    #pragma endregion
