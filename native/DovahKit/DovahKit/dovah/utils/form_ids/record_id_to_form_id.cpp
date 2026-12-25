@@ -26,7 +26,7 @@ namespace dovah::utils::form_ids {
             return record_id;
          }
       }
-      uint8_t local  = source_file.header().masters.size();
+      uint8_t local  = (uint8_t)source_file.header().masters.size();
       uint8_t prefix = record_id >> 0x18;
       if (prefix == local) {
          return alo.file_prefix_for(source_file).coerce_form_id(record_id);

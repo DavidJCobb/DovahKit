@@ -57,6 +57,7 @@ namespace lu::memory {
 
          struct slab_type {
             slab_info info;
+            #pragma warning(suppress:26495) // next member is intentionally uninitialized
             alignas(element_alignment) uint8_t buffer[count_per_slab * stride];
             
             constexpr ~slab_type() {

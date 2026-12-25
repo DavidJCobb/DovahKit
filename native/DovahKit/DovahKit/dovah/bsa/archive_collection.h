@@ -23,8 +23,8 @@ namespace dovah::bsa {
             size_t thread_count = 4;
          };
          struct load_results {
-            std::chrono::high_resolution_clock::duration time_spent_loading;
-            std::chrono::high_resolution_clock::duration time_spent_waiting;
+            std::chrono::high_resolution_clock::duration time_spent_loading = {};
+            std::chrono::high_resolution_clock::duration time_spent_waiting = {};
          };
 
       protected:

@@ -63,7 +63,6 @@ namespace lu::threads::current {
       }
    #endif
 
-
    static native_result _set_name(zstring_view name) {
       #if _MSC_VER
          static auto SetThreadDescription = (SetThreadDescription_t) GetProcAddress(
@@ -75,14 +74,27 @@ namespace lu::threads::current {
          if (SetThreadDescription) {
             std::wstring wide_name;
             wide_name.resize(name.size());
-            MultiByteToWideChar(
+
+            auto input_bytecount   = name.size() * sizeof(char);
+            auto output_char_count = wide_name.size() + 1; // incl. trailing null
+            if (input_bytecount > (std::numeric_limits<int>::max)()) [[unlikely]] {
+               input_bytecount = (std::numeric_limits<int>::max)();
+            }
+            if (output_char_count > (std::numeric_limits<int>::max)()) [[unlikely]] {
+               output_char_count = (std::numeric_limits<int>::max)();
+            }
+
+            auto str_conv_result = MultiByteToWideChar(
                CP_ACP,
                0,
                name.data(),
-               name.size() * sizeof(char), // size in bytes
+               (int)input_bytecount,
                wide_name.data(),
-               wide_name.size() + 1 // size in chars, including trailing null
+               (int)output_char_count
             );
+            if (str_conv_result == 0) {
+               return HRESULT_FROM_WIN32(GetLastError());
+            }
             result = SetThreadDescription(GetCurrentThread(), wide_name.c_str());
          }
          //
