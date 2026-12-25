@@ -11177,6 +11177,9 @@
     <ClInclude Include="dovah\notices\file_load_warnings\form_has_form_id_zero.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="dovah\form_stubs\pieces\source_record.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <QtUic Include="ui\main_window.ui">
@@ -13342,6 +13345,7 @@
     <None Include="dovah\_docs\use info\building use info for extra data.md" />
     <None Include="dovah\_docs\use info\overall process.md" />
     <None Include="dovah\_docs\optimized files.md" />
+    <None Include="dovah\_docs\renumbering forms.md" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="shaders\Tamriel-Skyrim.esm.png">

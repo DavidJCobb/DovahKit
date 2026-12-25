@@ -2217,6 +2217,7 @@
     <ClInclude Include="dovah\form_stubs\helpers\needs_to_be_saved.h" />
     <ClInclude Include="dovah\form_stubs\helpers\winning_record_loads_after.h" />
     <ClInclude Include="dovah\form_stubs\passkeys\do_custom_parse_during_load.h" />
+    <ClInclude Include="dovah\form_stubs\pieces\source_record.h" />
     <ClInclude Include="dovah\form_stub_addenda\ordered_child_collection.h" />
     <ClInclude Include="dovah\form_stub_addenda\passkeys\ordered_child_collection.h" />
     <ClInclude Include="dovah\form_stub_use_info_builder_form_specific_data.h" />
@@ -4605,6 +4606,10 @@
       </SubType>
     </None>
     <None Include="dovah\_docs\optimized files.md">
+      <SubType>
+      </SubType>
+    </None>
+    <None Include="dovah\_docs\renumbering forms.md">
       <SubType>
       </SubType>
     </None>
