@@ -53,6 +53,8 @@ namespace dovah::exceptions {
             cannot_sever_references_to_none_stub,
 
             cannot_renumber_non_canonical_singleton_stub,
+
+            renumbering_singletons_is_not_yet_implemented,
          };
 
       public:

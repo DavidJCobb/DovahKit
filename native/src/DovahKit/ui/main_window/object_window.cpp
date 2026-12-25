@@ -79,6 +79,12 @@ namespace {
          case error_code::cannot_inject_form_overtop_none_stub:
             text = QObject::tr("The desired ID is the target of one or more dangling references. These references are from forms defined outside of the active file, so DovahKit cannot sever them to make room for the injected form.");
             break;
+         case error_code::cannot_renumber_non_canonical_singleton_stub:
+            text = QObject::tr("Internal error: cannot_renumber_non_canonical_singleton_stub.");
+            break;
+         case error_code::renumbering_singletons_is_not_yet_implemented:
+            text = QObject::tr("The to-be-renumbered form is a singleton (the game engine only allows one of it to exist), and DovahKit currently cannot handle renumbering those.");
+            break;
       }
       QMessageBox::critical(
          window,

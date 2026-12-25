@@ -53,5 +53,7 @@ namespace dovah::exceptions {
       // This form type doesn't exist in the currently loaded game (e.g. Skyrim Special Edition-
       // exclusive form types in Skyrim Classic).
       form_type_unavailable_in_current_game,
+
+      singleton_form_already_exists,
    };
 }

@@ -36,6 +36,8 @@ namespace editor::localize {
             return STRING("DovahKit needed to select a form ID to use for the new form. The chosen form ID is the target of one or more dangling uses, and DovahKit does not know how to sever those uses, so the form creation process could not continue.");
          case form_type_unavailable_in_current_game:
             return STRING("The desired form type doesn't exist in the version (e.g. Classic/Special) of Skyrim this file was created for. Try converting the file to the target Skyrim version first.");
+         case singleton_form_already_exists:
+            return STRING("The desired form type is a \"singleton:\" the game only allows one of it to exist, and one already exists now.");
       }
       return "";
    }
@@ -72,6 +74,8 @@ namespace editor::localize {
                return STRING("form ID that DovahKit wants to use is the target of one or more dangling references, and at least one is outbound from a form that DovahKit doesn't yet know how to load");
             case form_type_unavailable_in_current_game:
                return STRING("the requested form type is unavailable in the current game");
+            case singleton_form_already_exists:
+               return STRING("this singleton form already exists");
          }
          return "";
       }

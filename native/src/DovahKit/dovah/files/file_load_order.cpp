@@ -2080,6 +2080,13 @@ namespace dovah {
             return error_code::cannot_sever_references_to_none_stub;
       }
 
+      const bool is_singleton = form_type_info::lookup(request.form_type).flags & form_type_info::flag::is_singleton;
+      if (is_singleton) {
+         auto* canonical = this->get_canonical_instance_of_singleton_form(request.form_type);
+         if (canonical)
+            return error_code::singleton_form_already_exists;
+      }
+
       if (request.child_of) {
          auto parent_type = request.child_of->form_type;
          auto child_type  = request.form_type;
@@ -2270,6 +2277,10 @@ namespace dovah {
          }
          if (is_renumbering_singleton) {
             throw exception(error_code::cannot_renumber_non_canonical_singleton_stub, stub);
+         }
+      } else {
+         if (form_type_info::lookup(stub.form_type).flags & form_type_info::flag::is_singleton) {
+            throw exception(error_code::renumbering_singletons_is_not_yet_implemented, stub);
          }
       }
 
