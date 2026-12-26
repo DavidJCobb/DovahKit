@@ -86,7 +86,7 @@ void cls::validate_table_for_assign(lua_State* L, int stack_pos) {
          }
          bool indexed_absent = lua_isnoneornil(L, -1);
          lua_pop(L, 1);
-         char name[2] = { 'x' + i, '\0' };
+         char name[2] = { 'x' + (char)i, '\0' };
          lua_getfield(L, -1, name);
          if (lua_isnumber(L, -1)) {
             lua_pop(L, 1);
@@ -135,7 +135,7 @@ void cls::assign(wrapped_type& dst, lua_State* L, int stack_pos) {
             continue;
          }
          lua_pop(L, 1);
-         char name[2] = { 'x' + i, '\0' };
+         char name[2] = { 'x' + (char)i, '\0' };
          lua_getfield(L, -1, name);
          assert(lua_isnumber(L, -1) && "this should've been checked earlier, with a call to `validate_table_for_assign`!");
          halfwidths[i] = lua_tonumber(L, -1);
