@@ -59,6 +59,10 @@ namespace dovah::requests {
             if (alo.get_current_game() != game::skyrim_special)
                return error_code::form_type_unavailable_in_current_game;
          }
+         if (info.flags & form_type_info::flag::is_singleton) {
+            if (fsc.get_singleton_form(this->form_type))
+               return error_code::singleton_form_already_exists;
+         }
       }
 
       #if _DEBUG

@@ -86,50 +86,22 @@ namespace dovah {
       return 0;
    }
 
-   form_stub* form_stub_collection::get_canonical_instance_of_singleton_form(form_type ft) const noexcept {
+   form_stub* form_stub_collection::get_singleton_form(form_type ft) const noexcept {
       if (!(form_type_info::lookup(ft).flags & form_type_info::flag::is_singleton))
          return nullptr;
-      
-      struct {
-         bool       exists      = false;
-         uint16_t   file_count  = 0;
-         uint32_t   file_offset = 0;
-         form_stub* stub        = nullptr;
-      } best_match;
-
-      auto _check_stub = [&best_match](form_stub* stub) {
-         if (!stub)
-            return;
-         const auto count  = stub->source_record_count();
-         const auto offset = stub->get_source_record_info(-1)->record_offset;
-         if (best_match.exists) {
-            if (count < best_match.file_count)
-               return;
-            if (count == best_match.file_count && offset <= best_match.file_offset)
-               return;
-         }
-         best_match = {
-            .exists      = true,
-            .file_count  = (uint16_t)count,
-            .file_offset = offset,
-            .stub        = stub,
-         };
-      };
 
       const auto& map = this->forms_by_type[ft];
-      for (auto [_, stub] : map) {
-         _check_stub(stub);
+      if (map.empty()) {
+         for (auto* stub : this->id_zero_forms.all)
+            if (stub->form_type == ft)
+               return stub;
+         return nullptr;
       }
-      for (auto* stub : this->id_zero_forms.all) {
-         if (stub->form_type != ft)
-            continue;
-         _check_stub(stub);
-      }
-
-      return best_match.stub;
+      assert(map.size() == 1);
+      return map.begin()->second;
    }
-   form_stub& form_stub_collection::get_or_create_canonical_instance_of_singleton_form(form_type ft) {
-      if (auto* stub = this->get_canonical_instance_of_singleton_form(ft))
+   form_stub& form_stub_collection::get_or_create_singleton_form(form_type ft) {
+      if (auto* stub = this->get_singleton_form(ft))
          return *stub;
 
       requests::create_form request{ this->owner };
@@ -138,13 +110,100 @@ namespace dovah {
    }
 
    void form_stub_collection::_add_hardcoded_form(form_stub& stub) {
-      const bare_form_id formID = stub.form_id;
+      const bare_form_id form_id = stub.form_id;
       auto& type = this->forms_by_type[stub.form_type];
-
-      std::lock_guard<std::mutex> guard(this->forms_lock);
-      type[formID] = &stub;
-      this->forms[formID] = &stub;
+      {
+         std::lock_guard<std::mutex> guard(this->forms_lock);
+         type[form_id] = &stub;
+         this->forms[form_id] = &stub;
+      }
+      if (form_type_info::lookup(stub.form_type).flags & form_type_info::flag::is_singleton) {
+         auto* file = stub.get_nth_source_record_file(0);
+         assert(!!file);
+         this->_on_singleton_using_form_id(stub, *file, form_id);
+      }
    }
+   void form_stub_collection::_on_singleton_using_form_id(form_stub& stub, const tes::file& file, bare_form_id id) {
+      switch (stub.form_type) {
+         case form_type::default_object_manager:
+            this->_singleton_form_id_ledgers.default_object_manager.track(file, id);
+            return;
+         case form_type::navmesh_info_map:
+            this->_singleton_form_id_ledgers.navmesh_info_map.track(file, id);
+            return;
+      }
+      std::unreachable();
+   }
+
+   void form_stub_collection::_set_form_id(form_stub& stub, bare_form_id new_id, const tes::file& cause_file, form_id_change_cause cause) {
+      const bare_form_id old_id = stub.form_id;
+
+      if (cause == form_id_change_cause::editing_operation) {
+         //
+         // When a form is being renumbered as an actual editing operation (as opposed to in-memory 
+         // bookkeeping, of the kind that would occur after saving a file with a changed ESL flag), 
+         // we must ensure that all of the form's users remain able to use to the form. In practice, 
+         // we need to load the user-forms and then flag them as edited, and we need to do this before 
+         // renumbering the used form.
+         // 
+         // Why? Because if they aren't already loaded, then the next time we try to load them, we'll 
+         // be reading the used-form's old form ID out of the user-forms' records, and we'll fail to 
+         // resolve that to a pointer. If, instead, we load the user-forms and flag them as edited 
+         // before we renumber the used-form, then the user-forms' loaded form data will hold pointers 
+         // to the used-form, and the user-forms won't be allowed to unload until the file is saved.
+         //
+         for (auto& [user_stub, _] : stub.inbound) {
+            auto form = user_stub->load();
+            user_stub->set_edited(true);
+         }
+      }
+      //
+      // Update the stub itself to refer to the new form ID.
+      //
+      stub.form_id = new_id;
+      //
+      // Now move the form stub within the load order's maps.
+      //
+      const auto form_type = stub.form_type;
+      const auto guard     = std::lock_guard(this->forms_lock);
+      if (old_id != 0) {
+         auto _extract = [this, old_id, new_id](_form_map& map) {
+            auto node = map.extract(old_id);
+            if (node.empty())
+               return;
+            node.key() = new_id;
+            map.insert(std::move(node));
+         };
+         _extract(this->forms);
+         _extract(this->forms_by_type[form_type]);
+         _extract(this->active_file_forms);
+         _extract(this->active_file_forms_by_type[form_type]);
+      } else {
+         const bool was_present = std::erase(this->id_zero_forms.all, &stub) > 0;
+         const bool was_active  = std::erase(this->id_zero_forms.active, &stub) > 0;
+         assert(was_present && "How was an ID-zero form not present in our ID-zero form storage?");
+         this->forms[new_id] = &stub;
+         this->forms_by_type[form_type][new_id] = &stub;
+         if (was_active) {
+            this->active_file_forms[new_id] = &stub;
+            this->active_file_forms_by_type[form_type][new_id] = &stub;
+         }
+      }
+
+      if (form_type_info::lookup(form_type).flags & form_type_info::flag::is_singleton) {
+         auto& ledger = this->_singleton_form_id_ledgers.by_type(form_type);
+         switch (cause) {
+            case form_id_change_cause::active_file_load_order_prefix_changed:
+            case form_id_change_cause::editing_operation:
+               this->_singleton_form_id_ledgers.by_type(form_type).replace(cause_file, new_id);
+               break;
+            case form_id_change_cause::loaded_singleton_record:
+               this->_singleton_form_id_ledgers.by_type(form_type).track(cause_file, new_id);
+               break;
+         }
+      }
+   }
+
    bare_form_id form_stub_collection::_reserve_form_id() {
       auto& alo         = this->owner;
       auto* active_file = alo.get_active_file();

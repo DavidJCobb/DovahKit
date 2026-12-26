@@ -142,6 +142,7 @@
     <ClCompile Include="dovah\form_stub.cpp" />
     <ClCompile Include="dovah\form_stub_addendum_types\ordered_child_collection.cpp" />
     <ClCompile Include="dovah\form_stub_collection.cpp" />
+    <ClCompile Include="dovah\form_type_info.cpp" />
     <ClCompile Include="dovah\game_setting_collection.cpp" />
     <ClCompile Include="dovah\loaded_game_setting.cpp" />
     <ClCompile Include="dovah\load_order_interfaces\file_load.cpp" />
@@ -183,6 +184,7 @@
     <ClCompile Include="dovah\types\form_id.cpp" />
     <ClCompile Include="dovah\types\managed_form_use.cpp" />
     <ClCompile Include="dovah\types\managed_localized_string_use.cpp" />
+    <ClCompile Include="dovah\types\singleton_form_id_ledger.cpp" />
     <ClCompile Include="dovah\utils\files\bsa\fold_path.cpp" />
     <ClCompile Include="dovah\utils\files\bsa\fold_path_component.cpp" />
     <ClCompile Include="dovah\utils\files\bsa\path_to_hashes.cpp" />
@@ -304,7 +306,10 @@
     <ClInclude Include="dovah\form_data\components\bounds.h" />
     <ClInclude Include="dovah\form_data\pieces\precached_nif_info.h" />
     <ClInclude Include="dovah\load_order_processes\use_info_build\dangling_use.h" />
+    <ClInclude Include="dovah\macros\FOR_EACH_SINGLETON_FORM_TYPE.define.h" />
+    <ClInclude Include="dovah\macros\FOR_EACH_SINGLETON_FORM_TYPE.undef.h" />
     <ClInclude Include="dovah\notices\file_parse_warnings\form_has_form_id_zero.h" />
+    <ClInclude Include="dovah\notices\file_parse_warnings\form_has_multiple_records_in_the_same_file.h" />
     <ClInclude Include="dovah\types\managed_vector.h" />
     <ClInclude Include="dovah\form_data\types\f\FormList.h" />
     <ClInclude Include="dovah\load_order_processes\active_file_strings_to_localized\convert_strings_in_form.h" />
@@ -312,18 +317,48 @@
     <ClInclude Include="dovah\load_order_processes\active_file_strings_to_localized\process_params.h" />
     <ClInclude Include="dovah\load_order_processes\active_file_strings_to_localized\process_pimpl.h" />
     <ClInclude Include="dovah\load_order_processes\active_file_strings_to_localized\string_to_id_maps.h" />
+    <ClInclude Include="dovah\types\singleton_form_id_ledger.h" />
     <ClInclude Include="lu\bit\reverse.h" />
+    <ClInclude Include="lu\concepts\instantiation_of\std_integer_sequence.h" />
     <ClInclude Include="lu\hashing\crc.h" />
     <ClInclude Include="lu\hashing\crc\common_definitions.h" />
     <ClInclude Include="lu\hashing\crc\definition.h" />
     <ClInclude Include="lu\hashing\crc\definition_value_type.h" />
     <ClInclude Include="lu\hashing\crc\lookup_table.h" />
+    <ClInclude Include="lu\integer_sequences\all_equal_to.h" />
+    <ClInclude Include="lu\integer_sequences\concat.h" />
+    <ClInclude Include="lu\integer_sequences\constexpr_evaluable_by.h" />
+    <ClInclude Include="lu\integer_sequences\constexpr_evaluable_with_result_by.h" />
+    <ClInclude Include="lu\integer_sequences\filter.h" />
+    <ClInclude Include="lu\integer_sequences\filter_by_callable.h" />
+    <ClInclude Include="lu\integer_sequences\map.h" />
+    <ClInclude Include="lu\integer_sequences\map_by_callable.h" />
     <ClInclude Include="lu\math\sqrt.h" />
     <ClInclude Include="lu\math\types\vec3.decl.h" />
     <ClInclude Include="lu\math\types\vec3.h" />
     <ClInclude Include="lu\strings\zstring_view.h" />
     <ClInclude Include="lu\threads\current\set_name.h" />
     <ClInclude Include="lu\threads\max_name_length.h" />
+    <ClInclude Include="lu\tuples\all_types_match_predicate.h" />
+    <ClInclude Include="lu\tuples\any_types_match_predicate.h" />
+    <ClInclude Include="lu\tuples\concat_types.h" />
+    <ClInclude Include="lu\tuples\elements_usable_as_callable_args.h" />
+    <ClInclude Include="lu\tuples\elements_usable_as_callable_nttps.h" />
+    <ClInclude Include="lu\tuples\elements_usable_as_callable_template_params.h" />
+    <ClInclude Include="lu\tuples\elements_usable_as_lambda_args.h" />
+    <ClInclude Include="lu\tuples\elements_usable_as_lambda_nttps.h" />
+    <ClInclude Include="lu\tuples\elements_usable_as_lambda_template_params.h" />
+    <ClInclude Include="lu\tuples\filter_types_by_predicate.h" />
+    <ClInclude Include="lu\tuples\filter_types_by_trait.h" />
+    <ClInclude Include="lu\tuples\for_each_type.h" />
+    <ClInclude Include="lu\tuples\for_each_value.h" />
+    <ClInclude Include="lu\tuples\index_sequence_of_types_matching_predicate.h" />
+    <ClInclude Include="lu\tuples\indices_of_types_matching_predicate.h" />
+    <ClInclude Include="lu\tuples\map_types.h" />
+    <ClInclude Include="lu\tuples\pick_types_by_index_sequence.h" />
+    <ClInclude Include="lu\tuples\static_for_each_value.h" />
+    <ClInclude Include="lu\type_traits\is_std_integer_sequence.h" />
+    <ClInclude Include="lu\utils\is_constexpr_friendly.h" />
     <ClInclude Include="tests\basic\active_file_to_localized.h" />
     <ClInclude Include="tests\pieces\assert_even_in_release.h" />
     <ClInclude Include="tests\pieces\assert_uses_are_severed.h" />
@@ -416,7 +451,6 @@
     <ClInclude Include="dovah\notices\file_parse_warnings\partial_info_override_has_different_parent.h" />
     <ClInclude Include="dovah\notices\file_parse_warnings\record_found_in_wrong_group.h" />
     <ClInclude Include="dovah\notices\file_parse_warnings\record_misplaced_in_topic_child_group.h" />
-    <ClInclude Include="dovah\notices\file_parse_warnings\singleton_form_is_redundantly_defined.h" />
     <ClInclude Include="dovah\notices\file_parse_warnings\the_game_doesnt_load_new_actor_value_infos.h" />
     <ClInclude Include="dovah\notices\form_load_warnings\by_form_type\shout\wrong_word_count.h" />
     <ClInclude Include="dovah\notices\form_load_warnings\form_use_is_wrong_type.h" />
@@ -620,6 +654,10 @@
     <ClInclude Include="tests\basic\index_stubs.h" />
     <ClInclude Include="tests\basic\load_a_shout.h" />
     <None Include="dovah\form_data\pieces\precached_nif_info.inl" />
+    <None Include="dovah\_docs\singleton forms.md">
+      <SubType>
+      </SubType>
+    </None>
     <None Include="lu\strings\zstring_view.inl" />
   </ItemGroup>
   <ItemGroup>

@@ -6,6 +6,7 @@
 #include "lu/foreach_lambda_result.h"
 #include "lu/passkey.h"
 #include "./types/bare_form_id.h"
+#include "./types/singleton_form_id_ledger.h"
 #include "./form_type_info.h"
 namespace dovah {
    namespace callback_sets {
@@ -108,11 +109,11 @@ namespace dovah {
             std::vector<form_stub*> all;    // owned
             std::vector<form_stub*> active; // defined or overridden
          } id_zero_forms;
-      protected:
          struct {
             std::vector<bare_form_id>    list;
             mutable std::recursive_mutex lock;
          } _reserved_form_ids;
+         singleton_form_id_ledger_collection _singleton_form_id_ledgers;
       public:
          struct {
             bool new_forms_avoid_extended_esl_form_id_range = false;
@@ -156,15 +157,33 @@ namespace dovah {
             requires std::is_invocable_v<Functor, form_stub&>
          void for_each_active_file_form_of_type(form_type, Functor&& functor);
 
-         form_stub* get_canonical_instance_of_singleton_form(form_type) const noexcept;
-         form_stub& get_or_create_canonical_instance_of_singleton_form(form_type);
+         form_stub* get_singleton_form(form_type) const noexcept;
+         form_stub& get_or_create_singleton_form(form_type);
          inline const form_stub* get_form_by_id(bare_form_id, bool ignore_none_stubs = true) const;
          inline form_stub* get_form_by_id(bare_form_id, bool ignore_none_stubs = true);
          inline const form_stub* get_form_by_id(bare_form_id, form_type, bool ignore_none_stubs = true) const;
          inline form_stub* get_form_by_id(bare_form_id, form_type, bool ignore_none_stubs = true);
 
+         // Returns the form type of whatever singleton used this form ID before, or `form_type::none` otherwise.
+         // If the form ID was used by multiple singletons (due to injection and renumbering shenanigans), returns 
+         // one of the singleton form types (unspecified as to which).
+         constexpr form_type was_form_id_ever_used_by_singleton(bare_form_id) const noexcept;
+
       protected:
          void _add_hardcoded_form(form_stub&);
+         void _on_singleton_using_form_id(form_stub&, const tes::file&, bare_form_id);
+
+         enum class form_id_change_cause {
+            active_file_load_order_prefix_changed, // e.g. on save, if ESL flag changed. cause file must be the active file.
+            editing_operation,                     // cause file must be the active file.
+            loaded_singleton_record,               // cause file must be the file that contained the singleton record.
+         };
+
+         // Used when loading a singleton form record, when renumbering forms as an editor operation, 
+         // and when saving a file with different flags (such that its load order prefix changes). 
+         // Editor operations should wrap this in a function that enforces additional constraints.
+         void _set_form_id(form_stub&, bare_form_id new_id, const tes::file& cause_file, form_id_change_cause);
+
          bare_form_id _reserve_form_id();
 
       public: // passkeyed

@@ -24,8 +24,8 @@
 
    #include "dovah/notices/file_parse_warnings/esl_defined_an_interior_cell.h"
    #include "dovah/notices/file_parse_warnings/form_has_form_id_zero.h"
+   #include "dovah/notices/file_parse_warnings/form_has_multiple_records_in_the_same_file.h"
    #include "dovah/notices/file_parse_warnings/form_initial_record_is_partial.h"
-   #include "dovah/notices/file_parse_warnings/singleton_form_is_redundantly_defined.h"
    #include "dovah/notices/file_parse_warnings/the_game_doesnt_load_new_actor_value_infos.h"
 #pragma endregion
 #pragma region After stub is committed
@@ -691,6 +691,26 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
       }
    }
 
+   static void _warn_on_redundant_record(
+      const callback_sets::data_load& callbacks,
+      const tes::file&                source_file,
+      bare_form_id                    new_record_id,
+      form_stub&                      new_stub,
+      form_stub&                      overridden_stub
+   ) {
+      if (!callbacks.on_warning)
+         return;
+      if (overridden_stub.get_nth_source_record_file(-1) == &source_file) {
+         (callbacks.on_warning)(
+            notices::file_parse_warnings::form_has_multiple_records_in_the_same_file(
+               source_file.path().filename().string(),
+               new_record_id,
+               overridden_stub
+            )
+         );
+      }
+   }
+
    void process::_commit_stub(
       form_stub*&               stub,
       size_t                    record_offset,
@@ -708,9 +728,7 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
       const bare_form_id form_id    = stub->form_id;
       form_stub*         new_parent = utils::form_stubs::get_parent_form(*stub); // set by caller before calling us
 
-      const bool is_singleton_form       = (form_type_info::lookup(stub->form_type).flags & form_type_info::flag::is_singleton);
-      uint32_t   singleton_prior_form_id = 0;
-      std::optional<std::vector<form_stub::source_record>> singleton_source_records; // std::optional, just to avoid std::vector's initial heap allocation when we don't use the vector
+      const bool is_singleton_form = (form_type_info::lookup(stub->form_type).flags & form_type_info::flag::is_singleton);
 
       form_stub* existing_form = nullptr;
       if (form_id != 0) {
@@ -729,40 +747,7 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
             existing_form = *it;
       }
 
-      if (is_singleton_form) {
-         //
-         // When dealing with singleton forms, we maintain a form stub for every form ID that the 
-         // singleton form has ever occupied. Every time we load a singleton form record, we get 
-         // or create the stub for that form ID, and ensure that that stub knows about all of the 
-         // prior source records. The "canonical" stub for a singleton, then, is the one that has 
-         // the most source records. (If, somehow, we encounter a tie, we prefer the one that has 
-         // the latest occurring source record.)
-         // 
-         // We have to grab the source record list from the previous canonical stub, before we can 
-         // fold overriding stubs into overridden stubs, because that folding adjusts the source 
-         // record list of the overridden stub in a manner that might confuse us when we look up 
-         // the canonical singleton stub.
-         //
-         auto& list = singleton_source_records.emplace();
-         auto* prior_canonical = fsc.get_canonical_instance_of_singleton_form(stub->form_type);
-         if (prior_canonical) {
-            singleton_prior_form_id = prior_canonical->form_id;
-
-            uint16_t count = prior_canonical->source_record_count();
-            for (uint16_t i = 0; i < count; ++i) {
-               auto* data = prior_canonical->get_source_record_info(i);
-               if (!data || !data->source_file)
-                  continue;
-               list.push_back(*data);
-            }
-         }
-         if (auto* info = stub->get_source_record_info(0)) {
-            assert(stub->source_record_count() == 1 && "The stub we just received should only have one source record!");
-            list.push_back(*info);
-         }
-      }
-
-      if (existing_form) { // is this an override?
+      if (existing_form) {
          load_order_processes::build_form_stubs_from_file::check_and_report_override_legality(
             callbacks,
             *stub,
@@ -770,6 +755,31 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
             record_offset,
             record_id
          );
+      }
+
+      if (is_singleton_form) {
+         if (!existing_form) {
+            //
+            // The singleton form's new form ID isn't in use. Still, this should be treated as an 
+            // override of the singleton form's previous stub, if any. We'll update the form ID as 
+            // needed later.
+            //
+            form_stub* existing_singleton = nullptr;
+            {
+               auto& fot = fsc.forms_by_type[stub->form_type];
+               if (!fot.empty()) {
+                  existing_singleton = fot.begin()->second;
+               } else if (!fsc.id_zero_forms.all.empty()) {
+                  existing_singleton = fsc.id_zero_forms.all[0];
+               }
+            }
+            existing_form = existing_singleton;
+         }
+      }
+
+      if (existing_form) { // is this an override?
+         _warn_on_redundant_record(callbacks, source_file, record_id, *stub, *existing_form);
+
          this->_fold_overriding_stub_into_overridden_stub(
             *stub,
             *existing_form,
@@ -850,6 +860,32 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
             fsc.id_zero_forms.all.push_back(stub);
          }
       }
+      if (is_singleton_form) {
+         if (stub->form_id != form_id) {
+            //
+            // A singleton record overriding a previously-loaded stub that had a different form ID.
+            //
+            fsc._set_form_id(*stub, form_id, source_file, form_stub_collection::form_id_change_cause::loaded_singleton_record);
+         }
+         fsc._on_singleton_using_form_id(*stub, source_file, form_id);
+         //
+         // In Debug, ensure that only one of the singleton form exists at this point:
+         //
+         #if _DEBUG
+            if (form_id == 0) {
+               bool seen = false;
+               for (auto* s : fsc.id_zero_forms.all) {
+                  if (s->form_type != stub->form_type)
+                     continue;
+                  assert(!seen && "There should not be multiple of a singleton form!");
+                  seen = true;
+               }
+            } else {
+               assert(fsc.forms_by_type[stub->form_type].size() == 1 && "There should not be multiple of a singleton form!");
+            }
+         #endif
+      }
+
       //
       // We've either stored the stub as new, or treated it as an override (moving relevant data to the 
       // existing stub, deleting the new stub, and overwriting `stub` with a pointer to the existing stub). 
@@ -886,27 +922,6 @@ namespace dovah::load_order_processes::build_form_stubs_from_file {
          *stub,
          new_parent
       );
-      if (is_singleton_form) {
-         auto& list = *singleton_source_records;
-         if (callbacks.on_warning) {
-            const auto size = list.size();
-            if (size > 1) {
-               for (size_t i = 0; i < size - 1; ++i) {
-                  if (list[i].source_file == &source_file) {
-                     (callbacks.on_warning)(
-                        notices::file_parse_warnings::singleton_form_is_redundantly_defined(
-                           source_file.path().filename().string(),
-                           record_id,
-                           *stub
-                        )
-                     );
-                     break;
-                  }
-               }
-            }
-         }
-         stub->_replace_source_file_list({}, std::move(list));
-      }
    }
    
    #pragma region Helpers for _commit_stub

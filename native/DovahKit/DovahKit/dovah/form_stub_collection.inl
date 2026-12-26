@@ -1,6 +1,7 @@
 #pragma once
 #include "./form_stub_collection.h"
 #include "./form_stub.h"
+#include "./macros/FOR_EACH_SINGLETON_FORM_TYPE.define.h"
 
 namespace dovah {
    inline size_t form_stub_collection::count_all_forms() const noexcept {
@@ -252,4 +253,27 @@ namespace dovah {
    inline form_stub* form_stub_collection::get_form_by_id(bare_form_id form_id, form_type ft, bool ignore_none_stubs) {
       return const_cast<form_stub*>(std::as_const(*this).get_form_by_id(form_id, ft, ignore_none_stubs));
    }
+
+   constexpr form_type form_stub_collection::was_form_id_ever_used_by_singleton(bare_form_id id) const noexcept {
+      form_type result = form_type::none;
+
+      auto _check = [id, &result](form_type ft, const singleton_form_id_ledger& ledger) {
+         if (result != form_type::none)
+            return;
+         for (auto& entry : ledger.entries) {
+            if (entry.second == id) {
+               result = ft;
+               return;
+            }
+         }
+      };
+
+      #define X(_name_, ...) \
+         _check(form_type::_name_, this->_singleton_form_id_ledgers._name_);
+      DOVAH_FOR_EACH_SINGLETON_FORM_TYPE(X)
+
+      return result;
+   }
 }
+
+#include "./macros/FOR_EACH_SINGLETON_FORM_TYPE.undef.h"
