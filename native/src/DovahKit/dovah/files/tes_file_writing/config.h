@@ -41,6 +41,7 @@ namespace dovah::tes_file_writing {
       std::optional<float> use_file_version; // if not set, upgrades the version number only as necessary. if set, save fails if we use features from a newer version
 
       large_ref_index_policy large_refs = large_ref_index_policy::retain;
+      bool override_id_list_includes_dialogue = false; // SSE v1.7+
       struct {
          bool add_flag_when_needed      = false;
          bool remove_flag_when_unneeded = false;
