@@ -66,7 +66,7 @@ namespace dovah {
       // When setting up these relationships, we should use (form_reference_t::unmanaged_set), 
       // because use info should've been set up already in (build_hardcoded_form_outbound_refs).
       //
-      auto* file = stub.get_file_at_index(0);
+      auto* file = stub.get_nth_source_record_file(0);
       if (!file) {
          #if _DEBUG
             __debugbreak();
@@ -435,7 +435,7 @@ namespace dovah {
          // into the Creation Kit.
          //
          auto stub = new form_stub();
-         stub->formID    = 0x031;
+         stub->formID    = hardcoded_form_ids::DefaultObjectManager;
          stub->form_type = form_type_info::signature_to_form_type('DOBJ');
          //
          lo._accept_hardcoded_form(stub);

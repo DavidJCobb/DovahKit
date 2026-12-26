@@ -26,7 +26,7 @@ namespace dovah::tes_file_reading {
    form_stub* file_or_file_part_loader::make_stub_for_record() {
       auto& record = this->get_current_record();
       auto  stub   = new form_stub();
-      stub->_add_file(this->get_file_loader(), record.header_pos(), record.flags());
+      stub->_add_source_record(this->get_file_loader(), record.header_pos(), record.flags());
       stub->formID    = record.formID();
       stub->form_type = form_type_info::signature_to_form_type(record.signature());
       return stub;

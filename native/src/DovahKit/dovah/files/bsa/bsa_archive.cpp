@@ -160,10 +160,16 @@ namespace dovah {
       this->mapping.open(path.c_str());
       this->folders.clear();
       this->stream_position = 0;
-      if (auto e = this->mapping.get_error()) {
+      if (auto e = this->mapping.get_winapi_error()) {
          bsa_winapi_load_exception ex;
          ex.bsa_path = this->path;
          ex.code     = e;
+         throw ex;
+      }
+      if (auto e = this->mapping.get_posix_error()) {
+         bsa_posix_load_exception ex;
+         ex.bsa_path = this->path;
+         ex.code = e;
          throw ex;
       }
       //

@@ -31,6 +31,10 @@ namespace {
             return "cannot renumber the form because the requested form ID is the target of one or more dangling references, and at least one such reference is outbound from a form of a type that DovahKit doesn't yet know how to load";
          case error_code::cannot_inject_form_overtop_none_stub:
             return "cannot renumber the form because the requested form ID is the target of one or more dangling references, and at least one such reference is outbound from a form not defined in the active file";
+         case error_code::cannot_renumber_non_canonical_singleton_stub:
+            return "internal error: cannot_renumber_non_canonical_singleton_stub";
+         case error_code::renumbering_singletons_is_not_yet_implemented:
+            return "renumbering singleton forms is not yet implemented";
       }
       return "cannot renumber the form for an unknown reason";
    }

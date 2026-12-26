@@ -41,7 +41,7 @@ namespace {
 
 namespace dovah {
    form_stub::form_stub() {
-      this->file = file_data();
+      this->_source_record = {};
    }
    form_stub::~form_stub() {
       //
@@ -63,9 +63,9 @@ namespace dovah {
          this->working_copy = nullptr;
          delete copy;
       }
-      if (this->has_multiple_source_files()) {
-         if (this->files.entries)
-            delete[] this->files.entries;
+      if (this->has_multiple_source_records()) {
+         if (this->_source_records.entries)
+            delete[] this->_source_records.entries;
       }
       if (auto* a = this->addenda) {
          this->addenda = nullptr;
@@ -82,14 +82,14 @@ namespace dovah {
       }
    }
    file_load_order& form_stub::_get_load_order() const noexcept {
-      auto* file = this->get_file_at_index(0);
+      auto* file = this->get_nth_source_record_file(0);
       assert(file && "Cannot retrieve a form stub's owning load order if it has no files!");
       return file->get_load_order();
    }
    loaded_form_ptr<loaded_forms::Form> form_stub::_load(bool force) {
       if (this->form)
          return loaded_form_ptr<loaded_forms::Form>(this); // already loaded
-      if (!this->has_source_files())
+      if (!this->has_any_source_records())
          return loaded_form_ptr<loaded_forms::Form>(this); // no files to load from
       if (this->form_type == form_type::setting || this->form_type == form_type::none)
          return loaded_form_ptr<loaded_forms::Form>(this); // skip GMSTs (because they aren't actually forms) and none-stubs
@@ -104,9 +104,9 @@ namespace dovah {
             return loaded_form_ptr<loaded_forms::Form>(this);
       }
       
-      file_data* arr;
-      uint16_t   size;
-      this->_get_source_file_list(arr, size);
+      source_record* arr;
+      uint16_t       size;
+      this->_get_source_record_list(arr, size);
       if (!size)
          return loaded_form_ptr<loaded_forms::Form>(this); // no source files (this should never occur; it is only possible while the stub is being built)
       
@@ -122,7 +122,7 @@ namespace dovah {
       const bool can_be_parent = form_type_info::lookup(this->form_type).flags & form_type_info::flag::can_have_children;
 
       uint16_t first_file_to_load_from = 0;
-      if (auto* file = arr[0].pointer) {
+      if (auto* file = arr[0].source_file) {
          if (file->header.details & owner_file_t::detail_flag::is_hardcoded_dummy) {
             //
             // This file is the hardcoded dummy file. We'll need to instantiate the loaded-form 
@@ -141,7 +141,7 @@ namespace dovah {
          return loaded_form_ptr<loaded_forms::Form>(this); // load failed
 
       uint16_t winning_record_index = size - 1;
-      if (winning_record_index > 0 && arr[winning_record_index].offset == 0) {
+      if (winning_record_index > 0 && arr[winning_record_index].file_offset == 0) {
          //
          // This can happen if the form's record flags have been altered (such that the active 
          // file was added to the stub's file list), but the form has otherwise not been edited.
@@ -151,15 +151,18 @@ namespace dovah {
       
       uint32_t last_record_flags = arr[0].flags;
       for (uint16_t i = first_file_to_load_from; i < size; ++i) {
-         auto offset = arr[i].offset;
+         auto offset = arr[i].file_offset;
          if (offset == 0) // file has no actual data (unsaved new active file, etc.). skip it
             continue;
-         auto* file   = arr[i].pointer;
-         //
-         intfc.is_winning_record = i == winning_record_index;
-         intfc.current_file      = file;
-         intfc.is_partial_record = can_be_parent && i > first_file_to_load_from && (arr[i].flags & tes_file_record_header::flag::partial);
-         intfc.last_record_flags = last_record_flags;
+         auto* file = arr[i].source_file;
+         
+         const bool this_is_partial = can_be_parent && i > first_file_to_load_from && (arr[i].flags & tes_file_record_header::flag::partial);
+
+         intfc.is_winning_record   = i == winning_record_index;
+         intfc.current_file        = file;
+         intfc.is_partial_record   = this_is_partial;
+         intfc.last_record_flags   = last_record_flags;
+         intfc.source_record_index = i;
          if (file->load_record_at(offset)) {
             auto& record = file->get_current_record();
             (loader)(this->form, record, intfc);
@@ -170,26 +173,26 @@ namespace dovah {
       return loaded_form_ptr<loaded_forms::Form>(this);
    }
    void form_stub::_do_custom_parse_impl(tes_file_reading::basic_reader* reader, custom_parse_functor_type loader) noexcept {
-      if (!this->has_source_files())
+      if (!this->has_any_source_records())
          return; // no files to load from
       
       auto& lo = this->_get_load_order();
       
-      file_data* arr;
-      uint16_t   size;
-      this->_get_source_file_list(arr, size);
+      source_record* arr;
+      uint16_t       size;
+      this->_get_source_record_list(arr, size);
       if (!size)
          return; // no source files (this should never occur; it is only possible while the stub is being built)
 
       uint16_t first_file_to_load_from = 0;
-      if (auto* file = arr[0].pointer) {
+      if (auto* file = arr[0].source_file) {
          if (file->header.details & owner_file_t::detail_flag::is_hardcoded_dummy) {
             ++first_file_to_load_from;
          }
       }
 
       uint16_t winning_record_index = size - 1;
-      if (winning_record_index > 0 && arr[winning_record_index].offset == 0) {
+      if (winning_record_index > 0 && arr[winning_record_index].file_offset == 0) {
          //
          // This can happen if the form's record flags have been altered (such that the active 
          // file was added to the stub's file list), but the form has otherwise not been edited.
@@ -201,8 +204,8 @@ namespace dovah {
       bool     can_be_parent     = form_type_info::lookup(this->form_type).flags & form_type_info::flag::can_have_children;
       uint32_t last_record_flags = 0;
       for (uint16_t i = first_file_to_load_from; i < size; ++i) {
-         auto* file   = arr[i].pointer;
-         auto  offset = arr[i].offset;
+         auto* file   = arr[i].source_file;
+         auto  offset = arr[i].file_offset;
          if (!file || !offset) // no file, or file has no actual data (e.g. unsaved new file); skip it.
             continue;
          intfc.is_winning_record = i == winning_record_index;
@@ -245,10 +248,10 @@ namespace dovah {
       return loaded_form_ptr<loaded_forms::Form>(this);
    }
    bool form_stub::fetch_record_header(tes_file_record_header& out, uint32_t& out_record_decompressed_size, int16_t source_file_index) const noexcept {
-      auto* data = this->get_source_file_info(source_file_index);
+      auto* data = this->get_source_record_info(source_file_index);
       if (!data)
          return false;
-      return data->pointer->fetch_record_header(data->offset, out, out_record_decompressed_size);
+      return data->source_file->fetch_record_header(data->file_offset, out, out_record_decompressed_size);
    }
    void form_stub::do_custom_parse(tes_file_reading::basic_reader* reader, custom_parse_functor_type loader) noexcept {
       if (this->_get_load_order().is_form_loading_blocked(this)) // don't allow a load if the file's load order is in the middle of a save operation or some other unsafe circumstance
@@ -264,127 +267,125 @@ namespace dovah {
       this->_do_custom_parse_impl(reader, loader);
    }
 
-   #pragma region form_stub file list
-   void form_stub::_add_file(owner_file_t& f, uint32_t offset, uint32_t record_flags) {
-      if (!this->has_multiple_source_files()) {
-         if (!this->file) {
-            this->file.pointer = &f;
-            this->file.offset  = offset;
-            this->file.flags   = record_flags;
+   #pragma region Source records (protected/private)
+      void form_stub::_add_source_record(owner_file_t& f, uint32_t offset, uint32_t record_flags) {
+         if (!this->has_multiple_source_records()) {
+            if (!this->_source_record) {
+               this->_source_record.source_file = &f;
+               this->_source_record.file_offset = offset;
+               this->_source_record.flags       = record_flags;
+               return;
+            }
+            auto prior = this->_source_record;
+            this->flags |= flag::has_multiple_source_records;
+            this->_source_records.entries = new source_record[2];
+            this->_source_records.count   = 2;
+            this->_source_records.entries[0] = prior;
+            auto& next = this->_source_records.entries[1];
+            next.source_file = &f;
+            next.file_offset = offset;
+            next.flags       = record_flags;
             return;
          }
-         auto prior = this->file;
-         this->flags |= flag::has_multiple_source_files;
-         this->files.entries = new file_data[2];
-         this->files.count   = 2;
-         this->files.entries[0] = prior;
-         auto& next = this->files.entries[1];
-         next.pointer = &f;
-         next.offset  = offset;
-         next.flags   = record_flags;
-         return;
+         assert(this->_source_records.entries);
+         auto resized = new source_record[size_t(this->_source_records.count) + 1]; /// cast silences warning C26451 and is otherwise pointless
+         memcpy(resized, this->_source_records.entries, sizeof(source_record) * this->_source_records.count);
+         auto& last = resized[this->_source_records.count];
+         last.source_file = &f;
+         last.file_offset = offset;
+         last.flags       = record_flags;
+         delete[] this->_source_records.entries;
+         this->_source_records.entries = resized;
+         ++this->_source_records.count;
       }
-      assert(this->files.entries);
-      auto resized = new file_data[size_t(this->files.count) + 1]; /// cast silences warning C26451 and is otherwise pointless
-      memcpy(resized, this->files.entries, sizeof(file_data) * this->files.count);
-      auto& last = resized[this->files.count];
-      last.pointer = &f;
-      last.offset  = offset;
-      last.flags   = record_flags;
-      delete[] this->files.entries;
-      this->files.entries = resized;
-      ++this->files.count;
-   }
-   void form_stub::_set_source_file_offset(owner_file_t& f, uint32_t offset) {
-      auto i = this->index_of_file(&f);
-      if (i < 0) {
-         this->_add_file(f, offset);
-         return;
-      }
-      if (i == 0 && !this->has_multiple_source_files()) {
-         this->file.offset = offset;
-         return;
-      }
-      this->files.entries[i].offset = offset;
-   }
-   void form_stub::_modify_source_file_record_flags(owner_file_t& f, uint32_t mask, bool clear_or_set) {
-      auto i = this->index_of_file(&f);
-      if (i < 0)
-         return;
-      if (i == 0 && !this->has_multiple_source_files()) {
-         cobb::edit_bit(this->file.flags, mask, clear_or_set);
-         return;
-      }
-      cobb::edit_bit(this->files.entries[i].flags, mask, clear_or_set);
-   }
-   void form_stub::_get_source_file_list(file_data*& out_arr, uint16_t& out_count) const noexcept {
-      out_arr   = nullptr;
-      out_count = 0;
-      if (!this->has_multiple_source_files()) {
-         if (this->file) {
-            out_arr   = const_cast<file_data*>(&this->file);
-            out_count = 1;
+      void form_stub::_get_source_record_list(source_record*& out_arr, uint16_t& out_count) const noexcept {
+         out_arr   = nullptr;
+         out_count = 0;
+         if (!this->has_multiple_source_records()) {
+            if (this->_source_record) {
+               out_arr   = const_cast<source_record*>(&this->_source_record);
+               out_count = 1;
+            }
+            return;
          }
-         return;
+         out_arr   = this->_source_records.entries;
+         out_count = this->_source_records.count;
       }
-      out_arr   = this->files.entries;
-      out_count = this->files.count;
-   }
-   void form_stub::_adopt_source_file_list(const form_stub* other) {
-      if (!other)
-         return;
-      uint16_t   count_a;
-      uint16_t   count_b;
-      file_data* array_a;
-      file_data* array_b;
-      other->_get_source_file_list(array_a, count_a);
-      this->_get_source_file_list(array_b, count_b);
-      //
-      auto* resized = new file_data[size_t(count_a) + count_b]; /// cast silences warning C26451 and is otherwise pointless
-      for (uint16_t i = 0; i < count_a; ++i)
-         resized[i] = array_a[i];
-      for (uint16_t i = 0; i < count_b; ++i)
-         resized[i + count_a] = array_b[i];
-      //
-      if (this->has_multiple_source_files())
-         delete[] this->files.entries;
-      this->files = {
-         .entries = resized,
-         .count   = (int16_t)(count_a + count_b)
-      };
-      this->flags |= flag::has_multiple_source_files;
-   }
-   void form_stub::_set_source_file_list(const std::vector<file_data>& list) {
-      if (this->has_multiple_source_files())
-         delete[] this->files.entries;
-      auto size = list.size();
-      if (size < 2) {
-         this->flags &= ~flag::has_multiple_source_files;
-         this->file = {
-            .pointer = nullptr,
-            .offset  = 0,
-            .flags   = 0,
+      void form_stub::_set_source_record_list(const std::vector<source_record>& list) {
+         if (this->has_multiple_source_records())
+            delete[] this->_source_records.entries;
+         auto size = list.size();
+         if (size < 2) {
+            this->flags &= ~flag::has_multiple_source_records;
+            this->_source_record = {
+               .source_file = nullptr,
+               .file_offset = 0,
+               .flags       = 0,
+            };
+            if (size) {
+               this->_source_record.file_offset = list[0].file_offset;
+               this->_source_record.source_file = list[0].source_file;
+               this->_source_record.flags       = list[0].flags;
+            }
+            return;
+         }
+         this->flags |= flag::has_multiple_source_records;
+         this->_source_records = {
+            .entries = new source_record[size],
+            .count   = (int16_t)size,
          };
-         if (size) {
-            this->file.offset  = list[0].offset;
-            this->file.pointer = list[0].pointer;
-            this->file.flags   = list[0].flags;
+         for (uint16_t i = 0; i < size; ++i) {
+            auto& f = this->_source_records.entries[i];
+            auto& o = list[i];
+            f.file_offset = o.file_offset;
+            f.source_file = o.source_file;
+            f.flags       = o.flags;
          }
-         return;
       }
-      this->flags |= flag::has_multiple_source_files;
-      this->files = {
-         .entries = new file_data[size],
-         .count   = (int16_t)size,
-      };
-      for (uint16_t i = 0; i < size; ++i) {
-         auto& f = this->files.entries[i];
-         auto& o = list[i];
-         f.offset  = o.offset;
-         f.pointer = o.pointer;
-         f.flags   = o.flags;
+      void form_stub::_replace_active_file_source_records(const source_record& src) {
+         if (this->has_multiple_source_records()) {
+            const size_t size = this->_source_records.count;
+            auto* const  list = this->_source_records.entries;
+            bool   found          = false;
+            size_t size_to_retain = size + 1;
+            for (uint16_t i = 0; i < size; ++i) {
+               if (list[i].source_file == src.source_file) {
+                  size_to_retain = i + 1;
+                  found          = true;
+                  list[i] = src;
+                  break;
+               }
+            }
+            if (size_to_retain < size) {
+               auto resized = new source_record[size_to_retain];
+               memcpy(resized, this->_source_records.entries, sizeof(source_record) * size_to_retain);
+               delete[] this->_source_records.entries;
+               this->_source_records = {
+                  .entries = resized,
+                  .count   = (int16_t)size_to_retain,
+               };
+               if (!found) {
+                  this->_source_records.entries[size] = src;
+               }
+            }
+            return;
+         }
+
+         if (this->_source_record.source_file == src.source_file) {
+            this->_source_record.file_offset = src.file_offset;
+            this->_source_record.flags       = src.flags;
+            return;
+         }
+
+         auto resized = new source_record[2];
+         resized[0] = this->_source_record;
+         resized[1] = src;
+         this->flags |= flag::has_multiple_source_records;
+         this->_source_records = {
+            .entries = resized,
+            .count   = (int16_t)2,
+         };
       }
-   }
    #pragma endregion
 
    bool form_stub::can_unload_form() const noexcept {
@@ -404,7 +405,7 @@ namespace dovah {
       return false;
    }
    bool form_stub::is_injected() const noexcept {
-      if (auto* first_file = this->get_file_at_index(0)) {
+      if (auto* first_file = this->get_nth_source_record_file(0)) {
          using df = owner_file_t::detail_flag;
          //
          // Always double-check the form's first file, if there is one, because that file might be one 
@@ -424,25 +425,25 @@ namespace dovah {
       auto* file   = lo.get_file_by_prefix(prefix);
       if (!file)
          return false;
-      if (this->file_list_includes(file))
+      if (this->source_files_include(file))
          return false;
       return true;
    }
    bool form_stub::is_non_overridden_hardcoded_form() const noexcept {
       if (this->is_hardcoded()) {
-         auto* info = this->get_source_file_info(-1); // get last file
-         if (!info || !info->pointer)
+         auto* info = this->get_source_record_info(-1); // get last file
+         if (!info || !info->source_file)
             return false;
-         if (info->pointer->header.details & owner_file_t::detail_flag::is_hardcoded_dummy)
+         if (info->source_file->header.details & owner_file_t::detail_flag::is_hardcoded_dummy)
             return true;
       }
       return false;
    }
    bool form_stub::is_none_stub() const noexcept {
-      auto* info = this->get_source_file_info(-1); // get last file
-      if (!info || !info->pointer)
+      auto* info = this->get_source_record_info(-1); // get last file
+      if (!info || !info->source_file)
          return false;
-      if (info->pointer->header.details & owner_file_t::detail_flag::is_none_stub_dummy)
+      if (info->source_file->header.details & owner_file_t::detail_flag::is_none_stub_dummy)
          return true;
       return false;
    }
@@ -465,14 +466,14 @@ namespace dovah {
    void form_stub::edit_record_flags(uint32_t mask, bool clear_or_set) noexcept {
       if (!mask)
          return;
-      auto* info = this->_get_source_file_info();
+      auto* info = this->_get_source_record_info();
       if (!info)
          return;
       auto& lo     = this->_get_load_order();
       auto* active = const_cast<owner_file_t*>(lo.get_active_file()); // HACK HACK HACK
       if (!active)
          return;
-      if (info->pointer == active) {
+      if (info->source_file == active) {
          cobb::edit_bit(info->flags, mask, clear_or_set);
          if (!(mask & tes_file_record_header::flag::partial) || !clear_or_set) { // if we're not explicitly setting the "partial" flag for some reason
             //
@@ -487,15 +488,15 @@ namespace dovah {
       auto flags = info->flags;
       cobb::edit_bit(flags, mask, clear_or_set);
       this->set_edited(true);
-      this->_add_file(*active, 0, flags);
+      this->_add_source_record(*active, 0, flags);
    }
    #pragma endregion
 
    #pragma region form_stub use info functions
    void form_stub::build_outbound_refs(form_stub_passkeys::build_use_info_during_load, use_info::outbound_build_context& context, tes_file_reading::basic_reader& reader) noexcept {
-      file_data* arr;
-      uint16_t   size;
-      this->_get_source_file_list(arr, size);
+      source_record* arr;
+      uint16_t       size;
+      this->_get_source_record_list(arr, size);
       //
       form_stub_use_info_builder use_interface(context, *this);
       bool can_be_parent = form_type_info::lookup(this->form_type).flags & form_type_info::flag::can_have_children;
@@ -504,17 +505,17 @@ namespace dovah {
       for (uint16_t i = 0; i < size; ++i) {
          if (i == size - 1)
             use_interface._is_final_file = true;
-         auto* file = arr[i].pointer;
+         auto* file = arr[i].source_file;
          use_interface._is_active_file = lo.file_is_active(*file);
          use_interface._is_base_record = i == 0;
          if (file->header.details & owner_file_t::detail_flag::is_hardcoded_dummy) {
             build_hardcoded_form_outbound_refs(use_interface);
             use_interface.commit();
          } else {
-            if (arr[i].offset == 0)
+            if (arr[i].file_offset == 0)
                continue;
             file->adopt(reader);
-            if (reader.load_record_at(arr[i].offset)) {
+            if (reader.load_record_at(arr[i].file_offset)) {
                use_interface.is_partial_record = (i > 0) && can_be_parent && (arr[i].flags & tes_file_record_header::flag::partial);
                //
                auto& record  = reader.get_current_record();
@@ -733,7 +734,7 @@ namespace dovah {
          return this->addenda->grid_position.value().to_cell_block();
       }
       uint32_t masked = this->formID & 0x00FFFFFF;
-      if (auto* file = this->get_file_at_index(0))
+      if (auto* file = this->get_nth_source_record_file(0))
          if (file->is_light())
             masked &= 0x00000FFF;
       return masked % 10;
@@ -747,7 +748,7 @@ namespace dovah {
          return this->addenda->grid_position.value().to_cell_sub_block();
       }
       uint32_t masked = this->formID & 0x00FFFFFF;
-      if (auto* file = this->get_file_at_index(0))
+      if (auto* file = this->get_nth_source_record_file(0))
          if (file->is_light())
             masked &= 0x00000FFF;
       return (masked % 100) / 10;

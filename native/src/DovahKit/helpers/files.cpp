@@ -38,6 +38,8 @@ namespace cobb {
       other._error = {};
    }
    mapped_file& mapped_file::operator=(mapped_file&& other) noexcept {
+      if (this == &other)
+         return *this;
       if (this->_view) {
          UnmapViewOfFile(this->_view);
          this->_view = nullptr;
@@ -58,30 +60,34 @@ namespace cobb {
       }
       HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
       if (file == INVALID_HANDLE_VALUE) {
-         this->_error = GetLastError();
+         this->_error.winapi = GetLastError();
          return;
       }
       uint64_t size = 0;
       {
          struct _stat64 info;
-         _wstati64(path, &info);
+         const auto result = _wstati64(path, &info);
+         if (result != 0) {
+            this->_error.posix = errno;
+            return;
+         }
          size = info.st_size;
       }
       this->_size = size;
       HANDLE mapped_file = CreateFileMappingW(file, NULL, PAGE_READONLY, (uint32_t)(size >> 0x20), (uint32_t)size, NULL);
       CloseHandle(file);
       if (mapped_file == NULL) {
-         this->_error = GetLastError();
+         this->_error.winapi = GetLastError();
          return;
       }
       this->_view = MapViewOfFile(mapped_file, FILE_MAP_READ, 0, 0, 0);
       if (this->_view == nullptr) {
-         this->_error = GetLastError();
+         this->_error.winapi = GetLastError();
          CloseHandle(mapped_file);
          return;
       }
       CloseHandle(mapped_file);
-      this->_error = 0;
+      this->_error = {};
    }
    void mapped_file::open(FILE* file) noexcept {
       if (this->_view) {
@@ -101,16 +107,16 @@ namespace cobb {
       this->_size = size;
       HANDLE mapped_file = CreateFileMappingW((HANDLE)_get_osfhandle(_fileno(file)), NULL, PAGE_READONLY, (uint32_t)(size >> 0x20), (uint32_t)size, NULL);
       if (mapped_file == NULL) {
-         this->_error = GetLastError();
+         this->_error.winapi = GetLastError();
          return;
       }
       this->_view = MapViewOfFile(mapped_file, FILE_MAP_READ, 0, 0, 0);
       if (this->_view == nullptr) {
-         this->_error = GetLastError();
+         this->_error.winapi = GetLastError();
          CloseHandle(mapped_file);
          return;
       }
       CloseHandle(mapped_file);
-      this->_error = 0;
+      this->_error.winapi = 0;
    }
 }

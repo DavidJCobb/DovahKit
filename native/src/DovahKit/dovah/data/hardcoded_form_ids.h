@@ -40,6 +40,7 @@ namespace dovah::hardcoded_form_ids {
    static constexpr bare_form_id_t NullTextureSet         = 0x028;
    static constexpr bare_form_id_t AdultMaleVoice1        = 0x02D;
    static constexpr bare_form_id_t AdultFemaleVoice1      = 0x02E;
+   static constexpr bare_form_id_t DefaultObjectManager   = 0x031; // NOTE: this form's ID can change depending on the loaded files
    static constexpr bare_form_id_t COCMarkerHeading       = 0x032;
    // Seen in Fallout 4: [STAT:033]RadiationMarker
    static constexpr bare_form_id_t XMarkerHeading         = 0x034;

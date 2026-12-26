@@ -441,8 +441,11 @@ namespace dovah::tes_file_reading {
          auto error = std::make_unique<dovah::notices::file_load_errors::filesystem_error>();
          auto ex    = dovah::exceptions::file_load_failed();
 
-         error->filename     = this->get_filename();
-         error->winapi_error = this->file.get_error();
+         error->filename = this->get_filename();
+         if (auto ec = this->file.get_winapi_error())
+            error->winapi_error = ec;
+         if (auto ec = this->file.get_posix_error())
+            error->errno_value  = ec;
 
          this->file = {};
 

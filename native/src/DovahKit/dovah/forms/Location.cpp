@@ -31,7 +31,7 @@ namespace dovah::loaded_forms {
    void Location::load(tes_record_reader& record, load_order_interfaces::form_load& intfc) {
       Form::load(record, intfc);
       
-      const bool is_base_record = intfc.current_file == intfc.target_stub.get_file_at_index(0);
+      const bool is_base_record = intfc.current_file == intfc.target_stub.get_nth_source_record_file(0);
       const bool is_active_file = intfc.is_active_file();
       
       while (auto& subrecord = record.next_subrecord()) {
