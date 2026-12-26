@@ -230,13 +230,35 @@ namespace dovah::tes_file_writing {
             });
          }
          if (this->config.override_id_list_includes_dialogue) {
+            //
+            // Fallout 4's ONAM includes DLBR, DIAL, SCEN, and INFO. The former three form types are, 
+            // in that game, child forms of their associated QUST, while INFOs are child forms of the 
+            // containing DIAL.
+            // 
+            // SSE 1.7.104.0 and its Creation Kit don't write INFO into ONAM. However, that version's 
+            // Update.esm has these forms in its ONAM. It appears that Bethesda may have backported 
+            // the FO4 code for generating ONAM into their internal build of the CK, and there's been 
+            // speculation that these changes will eventually be made public with the goal of making 
+            // SEQ files unnecessary for SSE, as they are for FO4.
+            // 
+            // Strictly speaking, writing DIAL, DLBR, and SCEN into ONAM shouldn't actually help: ONAM 
+            // is used when loading forms on demand (when those forms are skipped or discarded during 
+            // data load at startup), and because DIAL, DLBR, and SCEN aren't GRUP'd by their owning 
+            // QUST, the game basically *can't* load then on demand. Still, we'll write them into ONAM 
+            // for consistency with Bethesda's output.
+            //
             for (const form_type ft : std::array{
                form_type::dialogue_branch,
                form_type::scene,
                form_type::topic,
                form_type::topic_info,
             }) {
-               this->owner.for_each_active_file_override_of_type(ft, [&opened, &record](const form_stub* stub) {
+               this->owner.for_each_form_of_type(ft, [this, &opened, &record](const form_stub* stub) {
+                  if (this->owner.is_defined_in_active_file(*stub))
+                     return false;
+                  if (!form_stub_helpers::needs_to_be_saved(*stub))
+                     return false;
+
                   if (!opened) {
                      record.open_next_subrecord('ONAM');
                      opened = true;
