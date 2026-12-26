@@ -1,0 +1,85 @@
+
+
+namespace RE {
+   BSTScatterTable<FormID, bool> g_SEQFileQuestFormIDSet; // 0123EBD0
+   
+   void LoadSEQFileFor(TESFile* tes_file) {
+      char esp14[MAX_PATH];
+      char esp118[MAX_PATH];
+      
+      snprintf(esp14, MAX_PATH, tes_file->filename);
+      if (char* eax = sub43B240(esp14, "."))
+         *eax = '\0';
+      snprintf(esp118, MAX_PATH, "SEQ\\%s.SEQ", esp14);
+      
+      unknown_t esp08;
+      subA3F810(esp118, &esp08, false, 0);
+      if (esp08) {
+         auto edi = &esp08->unk08;
+         do {
+            auto esi = *edi;
+            auto eax = esp08->Unk_02(edi, esi | 0xE, esi);
+         } while (eax != esi);
+         auto eax = esp08->Unk_01();
+         auto ecx = esp14;
+         if (!eax) {
+            auto ebx = 0;
+            if (ecx->unk04) {
+               ScrapHeap esp18;
+               esp18.Alloc(ecx->unk04, 8);
+               esp1C = 0;
+               esp20 = 0;
+               if (!(esp14->unk08 & 1)) {
+                  (ecx->unk00->unk18)(esp18, edi, 0, &esp1C);
+               }
+               if (esp1C == edi && esp20 == 0) {
+                  edi >>= 2;
+                  if (edi >> 0) {
+                     esp13 = true;
+                     do {
+                        FixupFormIDForLoad(esi, tes_file);
+                        g_SEQFileQuestFormIDSet.set_value(esi, &esp13, &esp13);
+                     } while (esi += 4, --edi);
+                  }
+               }
+               // esp18.~ScrapHeap();
+            }
+            esp14->sub43B440(); // destructor?
+         }
+      }
+      if (esp14) {
+         if (esp14->sub4068C0() == 0) {
+            esp14->`scalar deleting destructor'(true);
+         }
+      }
+   }
+   
+   // this is unchanged in SSE v1.7
+   // its sole caller uses it in the same way, too
+   bool TESDataHandler::ShouldSkipGroupDuringInitialLoad(TESFile* file, GRUP* group) {
+      if (!group)
+         return true;
+      switch (group->type) {
+         case 4: // exterior cell block
+         case 5: // exterior cell sub-block
+         case 9: // cell temporary children
+            if (!file)
+               return true;
+            return !file->IsMaster();
+            
+         case 7: // topic children
+            {
+               if (!current_loaded_dial)
+                  return true;
+               if (current_loaded_dial->unk1E == 0x5A)
+                  return true;
+               
+               FormID esp08 = current_loaded_dial->owning_quest; // would be a FormID, not a pointer, at this moment
+               FixUpFormIDForLoad(/*uint32_t&*/esp08, file);
+               return g_SEQFileQuestFormIDSet.contains(/*const FormID&*/esp08);
+            }
+            break;
+      }
+      return true;
+   }
+}

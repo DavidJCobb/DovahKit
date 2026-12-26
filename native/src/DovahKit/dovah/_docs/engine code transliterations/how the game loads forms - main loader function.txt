@@ -1,5 +1,8 @@
-static thread_local bool     tls_is_in_HotLoadPlugin; // TLS byte 2E9 // set by a TESDataHandler member function whose sole caller is the HotLoadPlugin console command; is (true) for the duration of that function
-static thread_local bool     tls2EB; // indicates that TESDataHandler::sub004401B0 is currently running?
+ // set by a TESDataHandler member function whose sole caller is the HotLoadPlugin console command; is (true) for the duration of that function
+static thread_local bool tls_is_in_HotLoadPlugin; // LE: TLS byte 2E9; CK: TLS byte 501
+
+// indicates that TESDataHandler::sub004401B0 is currently running?
+static thread_local bool     tls2EB;
 static thread_local uint8_t  tls2EC;
 static thread_local uint32_t tls334;
 
@@ -31,7 +34,8 @@ enum form_type : uint8_t; // i'm not gonna dump a 120-line enum in here, sorry
 //  - TESForm* Arg3 == An already-existing form to load (when loading content on-demand rather than at startup)
 //  - bool     Arg4 == 
 //
-// LE: 4401B0
+// LE:   4401B0
+// CK32: 52D3B0
 // AddressLib ID (SSE 1.6.1170.0): 13763
 bool TESDataHandler::HandleRecord(TESFile& Arg1, bool Arg2, TESForm* Arg3, bool Arg4) {
    tls2EB = true;
@@ -51,8 +55,9 @@ bool TESDataHandler::HandleRecord(TESFile& Arg1, bool Arg2, TESForm* Arg3, bool 
    }
    if (!Arg3) {
       Arg3 = LookupFormByID(Arg1.recordFormID);
-      if (!Arg3)
+      if (!Arg3) {
          goto lAfterTypeMismatchCheck;
+      }
    }
    if (Arg3->formType != form_type_to_load) {
       //
@@ -86,7 +91,7 @@ lAfterTypeMismatchCheck:
             case form_type::topic:      current_loaded_dial = Arg3; break;
          }
          Arg3->LoadPartial(Arg1); // virtual 0x07
-         Arg3->sub004515F0(Arg1); // SSE 1.6.1170.0 AddressLib ID 14623
+         Arg3->AppendToSourceFileList(Arg1); // SSE 1.6.1170.0 AddressLib ID 14623
          if (tls_is_in_HotLoadPlugin == 0) {
             Arg3->ModifyActiveFileFlag(false); // clear flag
          }
