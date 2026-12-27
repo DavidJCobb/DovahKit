@@ -29,6 +29,7 @@ namespace cobb {
             uint32_t posix  = 0; // errno
             uint32_t winapi = 0;
          } _error;
+
       public:
          mapped_file() noexcept {}
          mapped_file(wchar_t const* path) noexcept { this->open(path); }
@@ -72,6 +73,9 @@ namespace cobb {
          constexpr bool is_in_bounds(uint32_t offset, uint32_t bytes) const noexcept {
             return ((uint64_t)offset + bytes) < this->_size;
          }
+
+      protected:
+         void _open(void* os_handle);
    };
    class file_guard {
       protected:

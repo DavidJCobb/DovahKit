@@ -62,61 +62,45 @@ namespace cobb {
       HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
       if (file == INVALID_HANDLE_VALUE) {
          this->_error.winapi = GetLastError();
+         this->_error.posix  = {};
          return;
       }
-      uint64_t size = 0;
-      {
-         std::error_code ec;
-         size = std::filesystem::file_size(path, ec);
-         if (ec) { // supposedly an "OS error code"
-            this->_error.winapi = ec.value();
-            return;
-         }
-      }
-      this->_size = size;
-      HANDLE mapped_file = CreateFileMappingW(file, NULL, PAGE_READONLY, (uint32_t)(size >> 0x20), (uint32_t)size, NULL);
+      this->_open(file);
       CloseHandle(file);
-      if (mapped_file == NULL) {
-         this->_error.winapi = GetLastError();
-         return;
-      }
-      this->_view = MapViewOfFile(mapped_file, FILE_MAP_READ, 0, 0, 0);
-      if (this->_view == nullptr) {
-         this->_error.winapi = GetLastError();
-         CloseHandle(mapped_file);
-         return;
-      }
-      CloseHandle(mapped_file);
-      this->_error = {};
    }
    void mapped_file::open(FILE* file) noexcept {
       if (this->_view) {
          UnmapViewOfFile(this->_view);
          this->_view = nullptr;
       }
-      uint64_t size = 0;
-      {
-         fpos_t _pos;
-         fgetpos(file, &_pos);
-         fseek(file, 0, SEEK_END);
-         fpos_t _end;
-         fgetpos(file, &_end);
-         size = _end;
-         fseek(file, _pos, SEEK_SET);
+      auto file = (HANDLE)_get_osfhandle(_fileno(file));
+      this->_open(file);
+   }
+
+   void mapped_file::_open(void* os_handle) {
+      HANDLE file = (HANDLE)os_handle;
+
+      LARGE_INTEGER size;
+      if (GetFileSizeEx(file, &size) == 0) {
+         this->_error.winapi = GetLastError();
+         this->_error.posix  = {};
+         return;
       }
-      this->_size = size;
-      HANDLE mapped_file = CreateFileMappingW((HANDLE)_get_osfhandle(_fileno(file)), NULL, PAGE_READONLY, (uint32_t)(size >> 0x20), (uint32_t)size, NULL);
+      this->_size = size.QuadPart;
+      HANDLE mapped_file = CreateFileMappingW(file, NULL, PAGE_READONLY, size.HighPart, size.LowPart, NULL);
       if (mapped_file == NULL) {
          this->_error.winapi = GetLastError();
+         this->_error.posix  = {};
          return;
       }
       this->_view = MapViewOfFile(mapped_file, FILE_MAP_READ, 0, 0, 0);
       if (this->_view == nullptr) {
          this->_error.winapi = GetLastError();
+         this->_error.posix  = {};
          CloseHandle(mapped_file);
          return;
       }
       CloseHandle(mapped_file);
-      this->_error.winapi = 0;
+      this->_error = {};
    }
 }
