@@ -19,6 +19,7 @@
    #else
       ArchitecturesAllowed = x64
       ArchitecturesInstallIn64BitMode = x64
+      #pragma warning "This installer will reject Windows 11 ARM64 installations even though they can emulate x64. Update the Inno Setup Compiler to at least v6.3 to prevent this."
    #endif
 #endif
 #if VER >= 0x07000000

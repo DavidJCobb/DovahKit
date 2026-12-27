@@ -3,7 +3,7 @@
   <ImportGroup Label="PropertySheets" />
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
-    <InnoSetupCompilerPath>C:\Program Files (x86)\Inno Setup 6\ISCC.exe</InnoSetupCompilerPath>
+    <InnoSetupCompilerPath>C:\Program Files\Inno Setup 7\ISCC.exe</InnoSetupCompilerPath>
   </PropertyGroup>
   <ItemDefinitionGroup />
   <ItemGroup />
