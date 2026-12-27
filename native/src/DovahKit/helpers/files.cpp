@@ -17,6 +17,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #include "files.h"
 //
 #include "./windows.h"
+#include <filesystem>
 #include <io.h>
 #include <memoryapi.h>
 #include <sys/stat.h>
@@ -65,13 +66,12 @@ namespace cobb {
       }
       uint64_t size = 0;
       {
-         struct _stat64 info;
-         const auto result = _wstati64(path, &info);
-         if (result != 0) {
-            this->_error.posix = errno;
+         std::error_code ec;
+         size = std::filesystem::file_size(path, ec);
+         if (ec) { // supposedly an "OS error code"
+            this->_error.winapi = ec.value();
             return;
          }
-         size = info.st_size;
       }
       this->_size = size;
       HANDLE mapped_file = CreateFileMappingW(file, NULL, PAGE_READONLY, (uint32_t)(size >> 0x20), (uint32_t)size, NULL);
