@@ -68,12 +68,12 @@ namespace cobb {
       this->_open(file);
       CloseHandle(file);
    }
-   void mapped_file::open(FILE* file) noexcept {
+   void mapped_file::open(FILE* c_file) noexcept {
       if (this->_view) {
          UnmapViewOfFile(this->_view);
          this->_view = nullptr;
       }
-      auto file = (HANDLE)_get_osfhandle(_fileno(file));
+      auto file = (HANDLE)_get_osfhandle(_fileno(c_file));
       this->_open(file);
    }
 
