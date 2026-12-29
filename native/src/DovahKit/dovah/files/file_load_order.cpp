@@ -1454,9 +1454,11 @@ namespace dovah {
       uint8_t     heavy = 0xFF;   // start at -1
       uint16_t    light = 0xFFFF; // start at -1
       file_prefix prefix;
+
+      const auto filename_str = filename.string();
       for (auto* f : this->files) {
          bool is_light = this->is_light_plugin_support_enabled() && (f->header.flags & tes_file_flag::light);
-         bool is_equal = f->get_filename() == filename;
+         bool is_equal = cobb::strieq_ascii(f->get_filename(), filename_str);
          if (is_light) {
             ++light;
             if (is_equal)
@@ -1595,14 +1597,15 @@ namespace dovah {
       return &file == this->active_file;
    }
    bool file_load_order::has_file(const std::filesystem::path& filename) const noexcept {
+      auto filename_str = filename.string();
       for (auto* f : this->files)
-         if (f->get_filename() == filename)
+         if (cobb::strieq_ascii(f->get_filename(), filename_str))
             return true;
       return false;
    }
    bool file_load_order::has_non_active_file(const std::filesystem::path& filename) const noexcept {
       if (auto* f = this->active_file)
-         if (f->get_filename() == filename)
+         if (cobb::strieq_ascii(f->get_filename(), filename.string()))
             return false;
       return this->has_file(filename);
    }
